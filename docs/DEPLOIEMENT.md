@@ -1,0 +1,67 @@
+# Déploiement
+
+GUIDM n'exige aucune variable d'environnement obligatoire. Les secrets (mots de passe) sont dérivés et stockés en base ; aucune clé tierce n'est nécessaire.
+
+## Option 1 — Cloudflare Workers + D1 (recommandé)
+
+L'application est compatible avec le runtime Workers : aucune dépendance native, aucun serveur Node requis, accès base par la liaison D1 `DB`.
+
+1. Créer le projet d'hébergement et une base D1 liée sous le nom **`DB`**.
+2. Préparer le build Next.js pour Workers (adaptateur OpenNext). Le script de préparation génère un manifeste de déploiement et une configuration Wrangler locale.
+3. Déployer le manifeste produit.
+4. Vérifier sur l'URL générée : page publique, connexion, création d'un produit, dossier, rapport.
+5. Le schéma est créé automatiquement au premier accès (instructions `CREATE TABLE IF NOT EXISTS`). Le locataire de démonstration est créé une seule fois, lorsque la base ne contient aucun utilisateur.
+
+Avec les outils Freebuff Sites :
+
+```
+sites_create          → identifiant du site
+sites_add_storage     → kind: d1, name: DB, environnement: preview
+sites_prepare_next    → build + manifestPath
+sites_deploy          → manifestPath, environnement: preview
+```
+
+Puis inspecter `sites_inspect` pour confirmer l'état `published` avant de communiquer l'adresse.
+
+### Points de vigilance Workers
+
+- `node:sqlite` n'est jamais importé sur Workers : la détection D1 est tentée d'abord, puis l'adaptateur local prend le relais.
+- Les server actions utilisent `crypto.subtle` (PBKDF2) et `crypto.randomUUID`, disponibles dans Workers.
+- Les cookies de session sont `secure` lorsque `NODE_ENV=production` : l'URL doit être en HTTPS.
+- La base D1 est isolée par environnement (preview / production). Les données de démonstration y sont créées séparément.
+- Vérifier les limites CPU pour le hachage PBKDF2 (120 000 itérations) : adaptées à un plan Workers payant.
+
+## Option 2 — Serveur Node / VPS / Docker
+
+```bash
+npm ci
+npm run build
+npm start        # 0.0.0.0:3000
+```
+
+La base est un fichier SQLite dans `.data/guidm.db`. Monter ce répertoire sur un volume persistant et le sauvegarder.
+
+Derrière un reverse proxy, conserver HTTPS pour que le cookie `secure` soit accepté.
+
+## Sauvegarde et restauration
+
+- SQLite : arrêter l'écriture, copier `.data/guidm.db` (et `-wal` / `-shm` le cas échéant).
+- D1 : utiliser les mécanismes de sauvegarde de la plateforme.
+
+## Mise à jour du schéma
+
+Le schéma est additif et idempotent. Pour une évolution :
+
+1. ajouter l'instruction `CREATE TABLE IF NOT EXISTS` ou `ALTER TABLE` correspondante dans `src/lib/db/schema.ts` ;
+2. tester sur une copie de base ;
+3. redéployer. Les instructions sont rejouées au démarrage et ignorées si déjà appliquées.
+
+## Contrôles après déploiement
+
+- [ ] Page publique accessible, mention « Outil pédagogique, sans valeur réglementaire ».
+- [ ] Connexion avec le compte de démonstration, puis déconnexion.
+- [ ] Création d'un produit et d'un module.
+- [ ] Ouverture d'un dossier, enregistrement d'un module, résultat mis à jour.
+- [ ] Finalisation, rapport imprimable, sources présentes.
+- [ ] Cloisonnement : un second compte ne voit pas les produits du premier.
+- [ ] Journal : les actions apparaissent dans « Équipe et journal ».
