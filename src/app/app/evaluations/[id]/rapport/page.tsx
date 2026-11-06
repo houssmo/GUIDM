@@ -11,7 +11,7 @@ import {
   assess,
 } from "@/lib/engine";
 import type { ModuleAnswers } from "@/lib/engine";
-import { SOURCE_TYPE_LABELS, VERDICT_LABELS, formatDateTime } from "@/lib/format";
+import { CONSISTENCY_LABELS, SOURCE_TYPE_LABELS, VERDICT_LABELS, formatDateTime } from "@/lib/format";
 import { ClassBadge, Disclaimer, SourceList, StatusBadge, VerdictBadge } from "@/components/ui";
 import { PrintButton } from "@/components/print-button";
 
@@ -21,6 +21,16 @@ function answerValue(answers: ModuleAnswers, key: keyof ModuleAnswers): string {
   if (value === "unknown") return "Non renseignée";
   return String(value || "—");
 }
+
+const BRANCH_LABELS: Record<string, string> = {
+  "3.3": "Règle 3.3",
+  "11a": "Règle 11 a)",
+  "11b": "Règle 11 b)",
+  "11c": "Règle 11 c)",
+  "22": "Règle 22",
+  "15": "Règle 15",
+  none: "—",
+};
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
@@ -100,7 +110,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
                 <th>Nature</th>
                 <td>{product.is_ivd === 1 ? "Diagnostic in vitro" : "Logiciel de santé"}</td>
                 <th>Cohérence des revendications</th>
-                <td>{product.claims_consistency}</td>
+                <td>{CONSISTENCY_LABELS[product.claims_consistency] ?? "Non vérifiées"}</td>
               </tr>
             </tbody>
           </table>
@@ -223,7 +233,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
                           <th>Classe retenue</th>
                           <td>{outcome.classification.class ?? "Sans objet"}</td>
                           <th>Branche</th>
-                          <td>{outcome.classification.branch}</td>
+                          <td>{BRANCH_LABELS[outcome.classification.branch] ?? outcome.classification.branch}</td>
                         </tr>
                       </tbody>
                     </table>
