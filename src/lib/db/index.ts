@@ -10,9 +10,13 @@ export interface Db {
 }
 
 const globalForDb = globalThis as unknown as {
-  __guidmDb?: Promise<Db>;
-  __guidmSeed?: Promise<void>;
+  __guidmLocalDb?: Promise<Db>;
 };
+
+// Les liaisons D1 sont liées à la requête : on ne conserve jamais le wrapper
+// (ni la promesse de migration) d'une requête à l'autre. Le drapeau évite de
+// rejouer les DDL à chaque appel dans un même isolate.
+let d1Migrated = false;
 
 function getBuiltin(id: string): unknown {
   const processAny = process as unknown as {
@@ -121,19 +125,27 @@ async function migrate(db: Db): Promise<void> {
   }
 }
 
-export function getDb(): Promise<Db> {
-  if (!globalForDb.__guidmDb) {
-    globalForDb.__guidmDb = (async () => {
-      const d1 = await createD1Db();
-      const db = d1 ?? (await createLocalDb());
+export async function getDb(): Promise<Db> {
+  const d1 = await createD1Db();
+  if (d1) {
+    if (!d1Migrated) {
+      await migrate(d1);
+      d1Migrated = true;
+    }
+    return d1;
+  }
+
+  if (!globalForDb.__guidmLocalDb) {
+    globalForDb.__guidmLocalDb = (async () => {
+      const db = await createLocalDb();
       await migrate(db);
       return db;
     })().catch((error) => {
-      globalForDb.__guidmDb = undefined;
+      globalForDb.__guidmLocalDb = undefined;
       throw error;
     });
   }
-  return globalForDb.__guidmDb;
+  return globalForDb.__guidmLocalDb;
 }
 
 export function nowIso(): string {

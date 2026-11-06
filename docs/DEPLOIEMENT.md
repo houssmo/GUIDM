@@ -29,7 +29,13 @@ Puis inspecter `sites_inspect` pour confirmer l'état `published` avant de commu
 - Les server actions utilisent `crypto.subtle` (PBKDF2) et `crypto.randomUUID`, disponibles dans Workers.
 - Les cookies de session sont `secure` lorsque `NODE_ENV=production` : l'URL doit être en HTTPS.
 - La base D1 est isolée par environnement (preview / production). Les données de démonstration y sont créées séparément.
-- Vérifier les limites CPU pour le hachage PBKDF2 (120 000 itérations) : adaptées à un plan Workers payant.
+- WebCrypto sur Workers plafonne PBKDF2 à **100 000 itérations** : au-delà, `deriveBits` échoue avec `NotSupportedError`. Le code utilise donc 100 000 itérations, y compris pour le locataire de démonstration.
+
+### Déploiement actuel (prévisualisation)
+
+- URL : https://site-bf067f5159744951a61a27733ebccded.freebuff.page
+- Next.js 16.4.5, adaptateur `@opennextjs/cloudflare` 1.20.12, liaison D1 `DB`.
+- Environnement `preview` publié ; la base est isolée de la production.
 
 ## Option 2 — Serveur Node / VPS / Docker
 

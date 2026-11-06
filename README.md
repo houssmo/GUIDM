@@ -78,7 +78,7 @@ Chaque étape produit des `Step` avec `sourceIds`. Le rapport restitue les extra
 
 ## Sécurité et données
 
-- Mots de passe : PBKDF2-HMAC-SHA256, 120 000 itérations, sel aléatoire de 16 octets.
+- Mots de passe : PBKDF2-HMAC-SHA256, 100 000 itérations (plafond de WebCrypto sur Cloudflare Workers), sel aléatoire de 16 octets.
 - Sessions : jeton aléatoire de 32 octets, seul son SHA-256 est stocké ; cookie `httpOnly`, `sameSite=lax`, `secure` en production ; expiration à 30 jours.
 - Cloisonnement : toutes les lectures et écritures sont filtrées par `org_id`. Les identifiants fournis par le client ne sont jamais utilisés seuls.
 - Rôles : `admin` (membres, renommage de l'organisation) et `member`.

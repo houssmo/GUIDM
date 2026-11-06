@@ -6,7 +6,7 @@
 Navigateur
    │  HTML / formulaires (server actions)
    ▼
-Next.js 15 — App Router (Node ou Workers)
+Next.js 16 — App Router (Node ou Workers)
    │
    ├── Couche application
    │     src/app/**            pages, layouts, server actions

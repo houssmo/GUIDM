@@ -15,3 +15,9 @@ tsconfig.tsbuildinfo
 .wrangler/
 .open-next/
 next-env.d.ts
+/freebuff-sites-build/
+/.open-next/
+/.wrangler/
+/artifacts/
+freebuff.open-next.config.ts
+freebuff.wrangler.jsonc

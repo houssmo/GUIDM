@@ -1,4 +1,5 @@
-const ITERATIONS = 120_000;
+// Cloudflare Workers refuse les compteurs PBKDF2 supérieurs à 100 000.
+const ITERATIONS = 100_000;
 const KEY_LENGTH = 32;
 
 function toBase64(bytes: Uint8Array): string {
