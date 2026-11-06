@@ -14,6 +14,7 @@ Next.js 16 — App Router (Node ou Workers)
    │
    ├── Couche métier
    │     src/lib/engine/**     moteur réglementaire pur, testé
+   │     src/lib/analysis/**   extraction de fiche (IA / déterministe)
    │     src/lib/data.ts       dépôts, construction des entrées
    │     src/lib/auth/**       PBKDF2, sessions, gardes de rôle
    │     src/lib/audit.ts      journal
@@ -37,6 +38,16 @@ Le moteur ne connaît ni Next.js ni la base. Il expose une fonction `assess(inpu
 8. **Réouverture** — retour en `draft` ; l'instantané précédent reste en base jusqu'à la finalisation suivante.
 9. **Rapport** — page imprimable (`@media print`), sources, zones grises, visa.
 
+## Flux d'analyse d'une fiche
+
+1. **Collage** — la fiche est limitée à 30 000 caractères et reste côté serveur.
+2. **Extraction** — si une clé est configurée, un modèle Anthropic ou compatible OpenAI reçoit un prompt qui lui interdit d'inventer. Sinon, l'extracteur déterministe lit les revendications, le tableau d'architecture et les cas d'usage.
+3. **Normalisation** — le JSON est validé, les rôles incompatibles sont corrigés et signalés, les incertitudes sont conservées.
+4. **Persistance** — `createProductFromAnalysis` crée en un `batch` le produit, les revendications, les modules, le dossier et la trace `analysis_runs`.
+5. **Calcul** — l'atelier reconstruit `AssessmentInput` et appelle `assess` ; l'IA ne fixe jamais la classe.
+
+La trace `analysis_runs` conserve le mode, le fournisseur, le modèle, la confiance, la fiche source, les questions, les notes et l'avertissement éventuel. Elle est affichée dans l'atelier et rappelée dans le rapport.
+
 ## Modèle de données
 
 | Table | Rôle | Points clés |
@@ -48,6 +59,7 @@ Le moteur ne connaît ni Next.js ni la base. Il expose une fonction `assess(inpu
 | `modules` | architecture | position, description |
 | `claims` | revendications | support, référence, texte, nature |
 | `assessments` | dossiers | référence unique, `answers` JSON, `snapshot`, statut |
+| `analysis_runs` | trace d'analyse | mode, modèle, fiche source, questions, notes, avertissement |
 | `audit_log` | journal | acteur, action, entité, détail |
 | `app_meta` | amorçage | version du jeu de démonstration |
 

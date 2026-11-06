@@ -1,6 +1,6 @@
 # Jeu de tests du moteur
 
-Les cas sont exécutés par `npm test` (`src/lib/engine/assess.test.ts`). Chaque cas décrit un logiciel fictif, la réponse attendue et le fondement. Les quatre cas limites sont signalés.
+Les cas sont exécutés par `npm test` (`src/lib/engine/assess.test.ts` et `src/lib/analysis/analysis.test.ts`). Chaque cas décrit un logiciel fictif, la réponse attendue et le fondement. Les quatre cas limites sont signalés.
 
 | # | Logiciel | Réponses clés | Attendu | Fondement |
 | --- | --- | --- | --- | --- |
@@ -31,17 +31,28 @@ Les cas sont exécutés par `npm test` (`src/lib/engine/assess.test.ts`). Chaque
 - **#13** : finalité médicale revendiquée mais fonctions non qualifiantes.
 - **#16** : basculement de cadre réglementaire (IVDR).
 
+## Tests de l'analyse automatique (6)
+
+- **Rythmo** : quatre modules retrouvés ; M3 « Rythme irrégulier » qualifié en DM et classé **IIa** ; M4 « Partage » retenu comme module indispensable ; verdict de périmètre partiel.
+- **Pilulo M1-M3** : modules de rappel et d'observance hors du périmètre du MDR ; verdict **hors champ**.
+- **Pilulo M4-M5** : « Dose oubliée » et « Suivi AVK » qualifiés en DM, avec classement du produit.
+- **Normalisation** : un rôle `non_medical` incompatible avec une finalité diagnostique est corrigé et signalé.
+- **Parsing** : un objet JSON entouré de markdown est extrait correctement.
+- **Orchestration Anthropic** : avec une clé et un endpoint simulés, `analyseFiche` appelle `/v1/messages`, conserve le modèle demandé et renvoie le mode `ai`.
+
+Ces tests portent sur des extraits structurés, pas sur les PDF complets. Ils vérifient le découpage des modules, la lecture des revendications et le passage au moteur ; une fiche réelle plus bavarde peut produire d'autres incertitudes.
+
 ## Ce que les tests ne couvrent pas
 
 - Produits combinés avec substance médicamenteuse (art. 1(8) et 1(9)).
 - Logiciels embarqués dans un dispositif matériel, dont la classification relève du dispositif.
 - Classification IVDR détaillée.
 - Évaluation de conformité au règlement IA.
-- Cas issus des fiches du professeur : ils seront ajoutés à chaque vague, avec leur résultat attendu, sans modifier les cas déjà passés.
+- Fiches complètes du professeur : les extraits Rythmo/Pilulo sont couverts, mais chaque variante A1.x / A2.x devra être vérifiée séparément.
 
 ## Ajouter un cas
 
-1. Décrire le produit et les modules dans `src/lib/engine/assess.test.ts`.
+1. Décrire le produit et les modules dans `src/lib/engine/assess.test.ts`, ou la fiche dans `src/lib/analysis/analysis.test.ts` pour la lecture automatique.
 2. Écrire l'attendu (verdict, classe, branche, présence de zone grise).
 3. Justifier l'attendu par un texte ou un guide.
 4. Lancer `npm test`.

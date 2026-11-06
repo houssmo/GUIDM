@@ -8,17 +8,18 @@ const GROUPS = [
     label: "Travail",
     links: [
       { href: "/app", label: "Tableau de bord", index: "01" },
-      { href: "/app/produits", label: "Produits", index: "02" },
-      { href: "/app/evaluations", label: "Dossiers", index: "03" },
+      { href: "/app/analyser", label: "Analyser une fiche", index: "02" },
+      { href: "/app/produits", label: "Produits", index: "03" },
+      { href: "/app/evaluations", label: "Dossiers", index: "04" },
     ],
   },
   {
     label: "Ressources",
-    links: [{ href: "/app/bibliotheque", label: "Bibliothèque réglementaire", index: "04" }],
+    links: [{ href: "/app/bibliotheque", label: "Bibliothèque réglementaire", index: "05" }],
   },
   {
     label: "Organisation",
-    links: [{ href: "/app/equipe", label: "Équipe et journal", index: "05" }],
+    links: [{ href: "/app/equipe", label: "Équipe et journal", index: "06" }],
   },
 ];
 

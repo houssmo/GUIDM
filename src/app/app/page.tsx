@@ -22,9 +22,14 @@ export default async function DashboardPage() {
         title={`Bonjour ${firstName}.`}
         description="Voici l'état de vos produits et de vos dossiers de qualification."
         actions={
-          <Link className="btn btn-primary" href="/app/produits/nouveau">
-            Nouveau produit
-          </Link>
+          <>
+            <Link className="btn btn-primary" href="/app/analyser">
+              Analyser une fiche
+            </Link>
+            <Link className="btn btn-ghost" href="/app/produits/nouveau">
+              Nouveau produit
+            </Link>
+          </>
         }
       />
 

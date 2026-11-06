@@ -46,6 +46,17 @@ function oneOf<T extends string>(value: string, allowed: readonly T[], fallback:
   return (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
+function jsonArray(value: string): string[] {
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string").slice(0, 8)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function saveModuleAnswersAction(formData: FormData): Promise<void> {
   const user = await requireUser();
   const assessmentId = text(formData, "assessmentId");
@@ -67,6 +78,8 @@ export async function saveModuleAnswersAction(formData: FormData): Promise<void>
     necessaryForMedical: flag(formData, "necessaryForMedical"),
     interfaces: text(formData, "interfaces"),
     aiUsed: flag(formData, "aiUsed"),
+    evidence: text(formData, "evidence"),
+    uncertainties: jsonArray(text(formData, "uncertainties")),
   };
 
   await saveModuleAnswers(user.orgId, assessmentId, moduleId, answers, user.id);

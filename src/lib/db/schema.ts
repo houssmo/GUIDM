@@ -76,6 +76,23 @@ export const SCHEMA_STATEMENTS: string[] = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_assessments_org ON assessments(org_id)`,
   `CREATE INDEX IF NOT EXISTS idx_assessments_product ON assessments(product_id)`,
+  `CREATE TABLE IF NOT EXISTS analysis_runs (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    assessment_id TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'fallback',
+    provider TEXT NOT NULL DEFAULT 'fallback',
+    model TEXT NOT NULL DEFAULT '',
+    confidence TEXT NOT NULL DEFAULT 'low',
+    source_text TEXT NOT NULL DEFAULT '',
+    questions TEXT NOT NULL DEFAULT '[]',
+    notes TEXT NOT NULL DEFAULT '[]',
+    warning TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_analysis_assessment ON analysis_runs(assessment_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_analysis_org ON analysis_runs(org_id)`,
   `CREATE TABLE IF NOT EXISTS audit_log (
     id TEXT PRIMARY KEY,
     org_id TEXT NOT NULL,

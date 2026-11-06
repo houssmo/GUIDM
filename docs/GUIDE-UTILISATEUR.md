@@ -6,6 +6,16 @@ Ouvrir `/login`. Le compte de démonstration (`demo@guidm.fr` / `Guidm2026!`) do
 
 Pour un usage propre : `/register` crée une organisation et son administrateur.
 
+## Analyser une fiche automatiquement
+
+1. Ouvrir **Analyser une fiche** dans la navigation ou depuis le tableau de bord.
+2. Coller l'intégralité de la fiche : revendications avec leurs supports, description, cibles, finalités déclarées, architecture fonctionnelle et cas d'usage. Ne pas retirer le tableau d'architecture : une ligne correspond à un module.
+3. Lancer **Analyser et ouvrir le dossier**. L'outil crée le produit, les revendications, les modules et un dossier en brouillon, puis ouvre l'atelier.
+4. Lire le panneau **Lecture de la fiche** : mode utilisé (IA ou déterministe), extraits cités, points à vérifier et notes. Si une clé IA n'est pas configurée sur l'instance, un avertissement l'indique et la lecture déterministe est utilisée.
+5. Corriger les réponses dans les modules. Les extraits et incertitudes sont conservés lors de l'enregistrement, mais ne remplacent pas votre analyse.
+
+L'IA ne choisit pas la classe. Elle extrait des faits ; le moteur applique ensuite la MDCG 2019-11 et la règle 11. Une information absente de la fiche doit rester inconnue : elle apparaît dans **À vérifier**, elle n'est pas inventée.
+
 ## Décrire un produit
 
 1. **Produits → Nouveau produit**.
@@ -34,6 +44,7 @@ Pour un usage propre : `/register` crée une organisation et son administrateur.
 
 - **Classe** : classe retenue pour le produit, la plus élevée des modules du périmètre.
 - **Qualification** : verdict par module (dispositif médical, accessoire, pilotage, nécessaire, hors périmètre, IVDR).
+- **Analyse** : mode de lecture de la fiche, extraits utilisés, points à vérifier et éventuel avertissement de repli sur la méthode déterministe.
 - **Périmètre** : trois colonnes — dans le périmètre, nécessaire au fonctionnement, hors périmètre — et les interfaces.
 - **Conséquences** : procédure de conformité, organisme notifié ou non, obligations, jalons.
 - **Zones grises** : deux lectures sourcées et une recommandation.
@@ -60,3 +71,4 @@ Un dossier non finalisé produit un **aperçu** signalé comme tel. Un dossier f
 - Conserver la version des supports examinés (notice, site) dans la référence de la revendication.
 - En cas de zone grise, documenter l'arbitrage et le faire valider par l'organisme notifié avant le dépôt.
 - Ne jamais saisir de données de patient : GUIDM ne qualifie que des produits logiciels.
+- Vérifier les extraits cités : une fiche commerciale peut être ambiguë ou contradictoire. L'outil signale ces écarts, il ne les arbitre pas à votre place.

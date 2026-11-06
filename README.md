@@ -12,8 +12,9 @@ Outil d'aide à la qualification, à la délimitation du périmètre et à la cl
 4. **Classification** — règle 11 (branches a, b, c), grille importance / gravité de la MDCG 2019-11, règles 15 et 22, règle d'application 3.5 (la plus stricte).
 5. **Conséquences** — procédure d'évaluation de la conformité, intervention ou non d'un organisme notifié, obligations du fabricant, jalons.
 6. **Rapport** — document imprimable avec réponses, raisonnement, sources citées, zones grises et visa.
+7. **Analyse d'une fiche** — coller la fiche remise : l'outil en extrait les revendications et l'architecture, propose les faits module par module, puis le moteur applique seul la qualification, le périmètre et la classification. Les extraits et incertitudes restent visibles et modifiables.
 
-Fonctionnalités produit : espace multi-organisation, comptes et rôles, fiche produit, gestion des modules et des revendications, dossiers enregistrés et repris, finalisation avec instantané, réouverture, journal d'audit, bibliothèque réglementaire sourcée.
+Fonctionnalités produit : espace multi-organisation, comptes et rôles, fiche produit, gestion des modules et des revendications, analyse automatique d'une fiche (IA si une clé est configurée, lecture déterministe sinon), dossiers enregistrés et repris, finalisation avec instantané, réouverture, journal d'audit, bibliothèque réglementaire sourcée.
 
 ## Démarrage
 
@@ -31,11 +32,24 @@ Compte de démonstration (créé au premier accès) :
 
 La base locale est créée dans `.data/guidm.db` (SQLite via `node:sqlite`, Node ≥ 22.5). En production Cloudflare, la même couche SQL utilise la liaison D1 `DB`.
 
+### Analyse automatique (optionnelle)
+
+Sans clé, l'outil reste utilisable : la fiche est lue par un extracteur déterministe, qui signale ses incertitudes. Pour activer l'analyse par IA, définir côté serveur :
+
+```bash
+ANTHROPIC_API_KEY=...
+GUIDM_AI_MODEL=claude-sonnet-5-5
+# Si la clé Anthropic est stockée dans OPENAI_API_KEY :
+# GUIDM_AI_PROVIDER=anthropic
+```
+
+La clé n'est jamais envoyée au navigateur ni journalisée. Le modèle ne décide pas de la classe : il produit des faits structurés, que le moteur réglementaire qualifie. Un échec du service IA bascule automatiquement sur la lecture déterministe et l'affiche dans le dossier.
+
 Autres commandes :
 
 ```bash
 npm run typecheck   # TypeScript strict
-npm test            # 19 cas du moteur (Vitest)
+npm test            # 25 cas : moteur et analyse de fiche (Vitest)
 npm run build       # build Next.js
 ```
 
@@ -56,6 +70,7 @@ src/
   components/                    coquille, badges, sources, impression
   lib/
     engine/                      moteur réglementaire pur et testé
+    analysis/                    extraction de fiche (IA ou déterministe)
     db/                          schéma et adaptateur SQLite / D1
     auth/                        mots de passe PBKDF2, sessions, gardes
     data.ts                      dépôts et construction des entrées du moteur
@@ -83,11 +98,12 @@ Chaque étape produit des `Step` avec `sourceIds`. Le rapport restitue les extra
 - Cloisonnement : toutes les lectures et écritures sont filtrées par `org_id`. Les identifiants fournis par le client ne sont jamais utilisés seuls.
 - Rôles : `admin` (membres, renommage de l'organisation) et `member`.
 - Journal : connexions, produits, modules, dossiers, membres.
+- Clé d'analyse : lue uniquement côté serveur (`ANTHROPIC_API_KEY` ou `OPENAI_API_KEY`), jamais exposée au navigateur ni journalisée.
 - Aucune donnée de santé réelle : l'outil ne collecte que des descriptions de produits logiciels.
 
 ## Tests
 
-`src/lib/engine/assess.test.ts` couvre 19 situations : aide au diagnostic, surveillance vitale, tri aux urgences, boucle fermée, dispositif piloté, accessoire, logiciel de communication, application de fertilité, module non qualifiant, fonction nécessaire, revendications incohérentes, IA, IVDR, périmètre partiel et classement en classe I. Les attendus sont justifiés dans [docs/TESTS.md](docs/TESTS.md).
+`src/lib/engine/assess.test.ts` couvre 19 situations du moteur : aide au diagnostic, surveillance vitale, tri aux urgences, boucle fermée, dispositif piloté, accessoire, logiciel de communication, application de fertilité, module non qualifiant, fonction nécessaire, revendications incohérentes, IA, IVDR, périmètre partiel et classement en classe I. `src/lib/analysis/analysis.test.ts` ajoute 6 cas sur la lecture Rythmo/Pilulo, l'appel Anthropic simulé et la normalisation des faits extraits. Les attendus sont justifiés dans [docs/TESTS.md](docs/TESTS.md).
 
 ```bash
 npm test
@@ -103,6 +119,7 @@ L'application est prévue pour **Cloudflare Workers** via OpenNext et **D1** (la
 - Les règles 9, 10, 12 et 13 ne sont mobilisées qu'indirectement, par la classe du dispositif piloté. Un logiciel embarqué dans un dispositif matériel doit être classé avec ce dispositif.
 - L'analyse de l'IA ne remplace pas l'évaluation de conformité au règlement (UE) 2024/1689.
 - Pas d'envoi de courriel : les comptes créés par un administrateur supposent une communication du mot de passe temporaire hors de l'outil.
+- L'extracteur déterministe est volontairement prudent : il peut manquer une formulation implicite ou mal découper une architecture atypique. Les points à vérifier sont affichés.
 - Les données de démonstration sont fictives.
 
 ## Licence et cadre

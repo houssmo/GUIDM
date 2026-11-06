@@ -1,4 +1,6 @@
 import { getDb, newId, nowIso } from "@/lib/db";
+import type { AnalysisResult } from "@/lib/analysis/types";
+import type { ManualAssessmentDraft } from "@/lib/manual-evaluation";
 import type { AssessmentInput, AssessmentResult, ModuleAnswers, ModuleInput, ProductInput } from "@/lib/engine";
 
 export interface ProductRecord {
@@ -72,12 +74,34 @@ export interface ProductDetail extends ProductRecord {
   assessments: AssessmentSummary[];
 }
 
+export interface AnalysisRun {
+  id: string;
+  org_id: string;
+  assessment_id: string;
+  product_id: string;
+  mode: "ai" | "fallback";
+  provider: "anthropic" | "openai" | "fallback";
+  model: string;
+  confidence: "high" | "medium" | "low";
+  source_text: string;
+  questions: string[];
+  notes: string[];
+  warning: string;
+  created_at: string;
+}
+
+interface AnalysisRow extends Omit<AnalysisRun, "questions" | "notes"> {
+  questions: string;
+  notes: string;
+}
+
 export interface AssessmentDetail {
   assessment: AssessmentRecord;
   product: ProductRecord;
   modules: ModuleRecord[];
   claims: ClaimRecord[];
   answers: Record<string, ModuleAnswers>;
+  analysis: AnalysisRun | null;
 }
 
 export function defaultAnswers(): ModuleAnswers {
@@ -102,6 +126,15 @@ export function defaultAnswers(): ModuleAnswers {
 
 export function defaultModuleAnswers(questions?: Partial<ModuleAnswers>): ModuleAnswers {
   return { ...defaultAnswers(), ...questions };
+}
+
+export function parseStringArray(raw: string): string[] {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 export function parseAnswers(raw: string): Record<string, ModuleAnswers> {
@@ -309,6 +342,7 @@ export async function deleteProduct(orgId: string, productId: string): Promise<v
   ]);
   if (!owned) return;
   await db.batch([
+    { sql: "DELETE FROM analysis_runs WHERE product_id = ?", params: [productId] },
     { sql: "DELETE FROM modules WHERE product_id = ?", params: [productId] },
     { sql: "DELETE FROM claims WHERE product_id = ?", params: [productId] },
     { sql: "DELETE FROM assessments WHERE product_id = ?", params: [productId] },
@@ -381,7 +415,7 @@ export async function deleteClaim(orgId: string, claimId: string): Promise<void>
   await db.run(`DELETE FROM claims WHERE id = ?`, [claimId]);
 }
 
-export async function createAssessment(orgId: string, productId: string, userId: string): Promise<string> {
+async function nextAssessmentReference(orgId: string): Promise<string> {
   const db = await getDb();
   const year = new Date().getFullYear();
   let reference = "";
@@ -398,7 +432,12 @@ export async function createAssessment(orgId: string, productId: string, userId:
     }
   }
   if (!reference) reference = `GUIDM-${year}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+  return reference;
+}
 
+export async function createAssessment(orgId: string, productId: string, userId: string): Promise<string> {
+  const db = await getDb();
+  const reference = await nextAssessmentReference(orgId);
   const id = newId();
   const now = nowIso();
   await db.run(
@@ -407,6 +446,158 @@ export async function createAssessment(orgId: string, productId: string, userId:
     [id, orgId, productId, reference, userId, userId, now, now],
   );
   return id;
+}
+
+export async function createProductFromAnalysis(params: {
+  orgId: string;
+  userId: string;
+  sourceText: string;
+  result: AnalysisResult;
+}): Promise<{ productId: string; assessmentId: string; reference: string }> {
+  const db = await getDb();
+  const { orgId, userId, sourceText, result } = params;
+  if (result.modules.length === 0) {
+    throw new Error("Aucun module n'a été identifié dans la fiche.");
+  }
+
+  const productId = newId();
+  const assessmentId = newId();
+  const analysisId = newId();
+  const now = nowIso();
+  const reference = await nextAssessmentReference(orgId);
+  const claims = result.product.claims.slice(0, 20).map((claim) => ({
+    id: newId(),
+    ...claim,
+  }));
+  const modules = result.modules.slice(0, 20).map((module, position) => ({
+    id: newId(),
+    position,
+    ...module,
+  }));
+  const answers = Object.fromEntries(modules.map((module) => [module.id, module.answers]));
+
+  const statements: Array<{ sql: string; params: Array<string | number | null> }> = [
+    {
+      sql: `INSERT INTO products (id, org_id, name, manufacturer, version, description, intended_purpose, is_ivd, measuring_function, sterile, claims_consistency, created_by, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [
+        productId,
+        orgId,
+        result.product.name,
+        result.product.manufacturer,
+        result.product.version,
+        result.product.description,
+        result.product.intendedPurpose,
+        result.product.isIvd ? 1 : 0,
+        result.product.measuringFunction ? 1 : 0,
+        result.product.sterile ? 1 : 0,
+        result.product.claimsConsistency,
+        userId,
+        now,
+        now,
+      ],
+    },
+    ...claims.map((claim) => ({
+      sql: `INSERT INTO claims (id, product_id, source_type, source_ref, text, medical_claim, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      params: [claim.id, productId, claim.sourceType, claim.sourceRef, claim.text, claim.medicalClaim ? 1 : 0, now],
+    })),
+    ...modules.map((module) => ({
+      sql: `INSERT INTO modules (id, product_id, name, description, position, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)`,
+      params: [module.id, productId, module.name, module.description, module.position, now],
+    })),
+    {
+      sql: `INSERT INTO assessments (id, org_id, product_id, reference, status, answers, created_by, updated_by, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?)`,
+      params: [assessmentId, orgId, productId, reference, JSON.stringify(answers), userId, userId, now, now],
+    },
+    {
+      sql: `INSERT INTO analysis_runs (id, org_id, assessment_id, product_id, mode, provider, model, confidence, source_text, questions, notes, warning, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [
+        analysisId,
+        orgId,
+        assessmentId,
+        productId,
+        result.mode,
+        result.provider,
+        result.model,
+        result.confidence,
+        sourceText.slice(0, 30_000),
+        JSON.stringify(result.questions),
+        JSON.stringify(result.notes),
+        result.warning ?? "",
+        now,
+      ],
+    },
+  ];
+
+  await db.batch(statements);
+  return { productId, assessmentId, reference };
+}
+
+export async function createProductFromManualAssessment(params: {
+  orgId: string;
+  userId: string;
+  draft: ManualAssessmentDraft;
+}): Promise<{ productId: string; assessmentId: string; reference: string }> {
+  const db = await getDb();
+  const { orgId, userId, draft } = params;
+  if (!draft.product.name) {
+    throw new Error("Le nom du produit est requis.");
+  }
+
+  const productId = newId();
+  const assessmentId = newId();
+  const moduleId = newId();
+  const now = nowIso();
+  const reference = await nextAssessmentReference(orgId);
+  const claims = draft.product.claims.slice(0, 20).map((claim) => ({
+    id: newId(),
+    ...claim,
+  }));
+  const answers = { [moduleId]: draft.module.answers };
+
+  await db.batch([
+    {
+      sql: `INSERT INTO products (id, org_id, name, manufacturer, version, description, intended_purpose, is_ivd, measuring_function, sterile, claims_consistency, created_by, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [
+        productId,
+        orgId,
+        draft.product.name,
+        draft.product.manufacturer,
+        draft.product.version,
+        draft.product.description,
+        draft.product.intendedPurpose,
+        draft.product.isIvd ? 1 : 0,
+        draft.product.measuringFunction ? 1 : 0,
+        draft.product.sterile ? 1 : 0,
+        draft.product.claimsConsistency,
+        userId,
+        now,
+        now,
+      ],
+    },
+    ...claims.map((claim) => ({
+      sql: `INSERT INTO claims (id, product_id, source_type, source_ref, text, medical_claim, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      params: [claim.id, productId, claim.sourceType, claim.sourceRef, claim.text, claim.medicalClaim ? 1 : 0, now],
+    })),
+    {
+      sql: `INSERT INTO modules (id, product_id, name, description, position, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)`,
+      params: [moduleId, productId, draft.module.name, draft.module.description, 0, now],
+    },
+    {
+      sql: `INSERT INTO assessments (id, org_id, product_id, reference, status, answers, created_by, updated_by, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?)`,
+      params: [assessmentId, orgId, productId, reference, JSON.stringify(answers), userId, userId, now, now],
+    },
+  ]);
+
+  return { productId, assessmentId, reference };
 }
 
 export async function listAssessments(orgId: string, productId?: string): Promise<AssessmentSummary[]> {
@@ -452,12 +643,34 @@ export async function getAssessment(orgId: string, id: string): Promise<Assessme
     [product.id],
   );
 
+  const analysis = await db.first<AnalysisRow>(
+    `SELECT id, org_id, assessment_id, product_id, mode, provider, model, confidence, source_text, questions, notes, warning, created_at
+     FROM analysis_runs WHERE assessment_id = ? AND org_id = ? ORDER BY created_at DESC LIMIT 1`,
+    [id, orgId],
+  );
+
   return {
     assessment: { ...assessment, status: assessment.status === "finalized" ? "finalized" : "draft" },
     product,
     modules,
     claims,
     answers: parseAnswers(assessment.answers),
+    analysis: analysis
+      ? {
+          ...analysis,
+          questions: parseStringArray(analysis.questions),
+          notes: parseStringArray(analysis.notes),
+          mode: analysis.mode === "ai" ? "ai" : "fallback",
+          provider:
+            analysis.provider === "anthropic" || analysis.provider === "openai"
+              ? analysis.provider
+              : "fallback",
+          confidence:
+            analysis.confidence === "high" || analysis.confidence === "medium"
+              ? analysis.confidence
+              : "low",
+        }
+      : null,
   };
 }
 

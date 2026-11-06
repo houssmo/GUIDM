@@ -1,12 +1,25 @@
 # Déploiement
 
-GUIDM n'exige aucune variable d'environnement obligatoire. Les secrets (mots de passe) sont dérivés et stockés en base ; aucune clé tierce n'est nécessaire.
+GUIDM n'exige aucune variable d'environnement obligatoire. Sans clé d'analyse, l'outil utilise la lecture déterministe des fiches. Une clé IA est optionnelle ; elle ne doit jamais être placée dans le code, dans le navigateur ou dans un fichier versionné.
+
+## Clé d'analyse IA (optionnelle)
+
+Configurer les secrets dans l'environnement déployé (Freebuff Sites → Secrets), puis redéployer :
+
+| Variable | Rôle |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | clé Anthropic, lue uniquement côté serveur |
+| `GUIDM_AI_MODEL` | modèle, par défaut `claude-sonnet-5-5` |
+| `GUIDM_AI_PROVIDER=anthropic` | à définir si la clé Anthropic est stockée dans `OPENAI_API_KEY` |
+| `GUIDM_AI_BASE_URL` | endpoint Anthropic alternatif, facultatif |
+
+Sans ces variables, la page d'analyse affiche le mode déterministe. Si l'appel échoue (clé absente, modèle refusé, réseau), le dossier est quand même créé et l'avertissement est visible dans l'atelier. Pour un modèle Anthropic différent, ajuster `GUIDM_AI_MODEL` sans modifier le code.
 
 ## Option 1 — Cloudflare Workers + D1 (recommandé)
 
 L'application est compatible avec le runtime Workers : aucune dépendance native, aucun serveur Node requis, accès base par la liaison D1 `DB`.
 
-1. Créer le projet d'hébergement et une base D1 liée sous le nom **`DB`**.
+1. Créer le projet d'hébergement et une base D1 liée sous le nom **`DB`**. Ajouter, si nécessaire, la clé d'analyse dans les secrets de l'environnement.
 2. Préparer le build Next.js pour Workers (adaptateur OpenNext). Le script de préparation génère un manifeste de déploiement et une configuration Wrangler locale.
 3. Déployer le manifeste produit.
 4. Vérifier sur l'URL générée : page publique, connexion, création d'un produit, dossier, rapport.
@@ -58,7 +71,7 @@ Derrière un reverse proxy, conserver HTTPS pour que le cookie `secure` soit acc
 
 Le schéma est additif et idempotent. Pour une évolution :
 
-1. ajouter l'instruction `CREATE TABLE IF NOT EXISTS` ou `ALTER TABLE` correspondante dans `src/lib/db/schema.ts` ;
+1. ajouter l'instruction `CREATE TABLE IF NOT EXISTS` ou `ALTER TABLE` correspondante dans `src/lib/db/schema.ts` (par exemple `analysis_runs` pour l'analyse de fiche) ;
 2. tester sur une copie de base ;
 3. redéployer. Les instructions sont rejouées au démarrage et ignorées si déjà appliquées.
 
@@ -68,6 +81,7 @@ Le schéma est additif et idempotent. Pour une évolution :
 - [ ] Connexion avec le compte de démonstration, puis déconnexion.
 - [ ] Création d'un produit et d'un module.
 - [ ] Ouverture d'un dossier, enregistrement d'un module, résultat mis à jour.
+- [ ] Analyse d'une fiche : création du dossier, extraits visibles, mode IA ou déterministe affiché.
 - [ ] Finalisation, rapport imprimable, sources présentes.
 - [ ] Cloisonnement : un second compte ne voit pas les produits du premier.
 - [ ] Journal : les actions apparaissent dans « Équipe et journal ».

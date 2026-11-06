@@ -53,7 +53,7 @@ export default async function AssessmentPage({
   const detail = await getAssessment(user.orgId, id);
   if (!detail) notFound();
 
-  const { assessment, product, modules, claims, answers } = detail;
+  const { assessment, product, modules, claims, answers, analysis } = detail;
   const liveInput = buildInput(product, modules, claims, answers);
   const liveResult = assess(liveInput);
   const snapshot = parseSnapshot(assessment.snapshot);
@@ -132,7 +132,54 @@ export default async function AssessmentPage({
         </Notice>
       ) : null}
 
+      {analysis ? (
+        <section className="panel analysis-summary" id="analyse">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">Analyse automatique</p>
+              <h2>Lecture de la fiche</h2>
+            </div>
+            <span className={`tag ${analysis.mode === "ai" ? "tag-medical" : "tag-neutral"}`}>
+              {analysis.mode === "ai" ? "IA" : "Déterministe"}
+            </span>
+          </div>
+          <p className="muted analysis-intro">
+            {analysis.mode === "ai"
+              ? `Extraction assistée par ${analysis.provider === "anthropic" ? "Anthropic" : "un modèle compatible OpenAI"} (${analysis.model}), puis qualification par le moteur de règles GUIDM.`
+              : "Lecture structurée de la fiche, sans appel à un modèle. Les faits proposés restent à vérifier."}
+          </p>
+          {analysis.warning ? <Notice tone="warning">{analysis.warning}</Notice> : null}
+          {analysis.questions.length > 0 ? (
+            <div className="analysis-questions">
+              <p className="eyebrow">À vérifier dans la fiche</p>
+              <ul>
+                {analysis.questions.map((question) => (
+                  <li key={question}>{question}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {analysis.notes.length > 0 ? (
+            <details className="fold">
+              <summary>
+                Notes d'analyse <span className="count">{analysis.notes.length}</span>
+              </summary>
+              <ul className="analysis-notes">
+                {analysis.notes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+          <details className="fold">
+            <summary>Fiche source</summary>
+            <pre className="analysis-source">{analysis.source_text}</pre>
+          </details>
+        </section>
+      ) : null}
+
       <nav className="anchor-nav" aria-label="Sections du dossier">
+        {analysis ? <a href="#analyse">Analyse</a> : null}
         <a href="#cadrage">Cadrage</a>
         <a href="#modules">Modules</a>
         <a href="#synthese">Synthèse</a>
@@ -243,6 +290,24 @@ export default async function AssessmentPage({
                     </div>
                   </header>
 
+                  {ans?.evidence ? (
+                    <blockquote className="evidence-quote">
+                      <span className="eyebrow">Extrait de la fiche</span>
+                      <p>« {ans.evidence} »</p>
+                    </blockquote>
+                  ) : null}
+
+                  {ans?.uncertainties?.length ? (
+                    <div className="module-uncertainties">
+                      <p className="eyebrow">À vérifier</p>
+                      <ul>
+                        {ans.uncertainties.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
                   <details className="fold fold-edit">
                     <summary>Modifier l'intitulé du module</summary>
                     <form action={updateAssessmentModuleAction} className="form">
@@ -280,10 +345,20 @@ export default async function AssessmentPage({
                     </Notice>
                   ) : null}
 
-                  <form action={saveModuleAnswersAction} className="form module-form">
-                    <input type="hidden" name="assessmentId" value={assessment.id} />
-                    <input type="hidden" name="moduleId" value={module.id} />
-                    <fieldset className="module-fieldset" disabled={finalized}>
+                  <form action={saveModuleAnswersAction} className="form module-form">                      <input type="hidden" name="assessmentId" value={assessment.id} />
+                      <input type="hidden" name="moduleId" value={module.id} />
+                      <input
+                        type="hidden"
+                        name="necessaryForMedical"
+                        value={ans?.necessaryForMedical ? "true" : "false"}
+                      />
+                      <input type="hidden" name="evidence" value={ans?.evidence ?? ""} />
+                      <input
+                        type="hidden"
+                        name="uncertainties"
+                        value={JSON.stringify(ans?.uncertainties ?? [])}
+                      />
+                      <fieldset className="module-fieldset" disabled={finalized}>
                       <div className="form-grid">
                         <label className="field">
                           <span>Rôle dans l'architecture</span>

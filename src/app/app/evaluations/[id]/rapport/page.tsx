@@ -38,7 +38,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const detail = await getAssessment(user.orgId, id);
   if (!detail) notFound();
 
-  const { assessment, product, modules, claims, answers } = detail;
+  const { assessment, product, modules, claims, answers, analysis } = detail;
   const snapshot = parseSnapshot(assessment.snapshot);
   const finalized = assessment.status === "finalized";
   const input = snapshot?.input ?? buildInput(product, modules, claims, answers);
@@ -166,6 +166,11 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
                   {outcome ? <VerdictBadge value={outcome.verdict} /> : null}
                 </div>
                 <p className="report-module-purpose">{module.description || "Description non renseignée."}</p>
+                {module.answers.evidence ? (
+                  <p className="report-evidence">
+                    <strong>Extrait de la fiche.</strong> « {module.answers.evidence} »
+                  </p>
+                ) : null}
                 <table className="report-table report-table-answers">
                   <tbody>
                     <tr>
@@ -404,6 +409,24 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
 
         <section className="report-section report-signature">
           <h2>9. Validation et limites</h2>
+          {analysis?.questions.length ? (
+            <div className="report-questions">
+              <h3>Points à vérifier</h3>
+              <ul>
+                {analysis.questions.map((question) => (
+                  <li key={question}>{question}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <p className="report-note">
+            <strong>Mode d'analyse.</strong>{" "}
+            {analysis
+              ? analysis.mode === "ai"
+                ? `Extraction assistée par IA (${analysis.model}), puis qualification par le moteur de règles GUIDM.`
+                : "Lecture déterministe de la fiche, puis qualification par le moteur de règles GUIDM."
+              : "Saisie manuelle des réponses dans GUIDM."}
+          </p>
           <p>
             Ce rapport restitue l'analyse conduite dans GUIDM à partir des réponses saisies. Il ne
             constitue ni une décision réglementaire, ni un avis juridique. La qualification et la

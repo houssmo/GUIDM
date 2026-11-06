@@ -61,6 +61,10 @@ export interface ModuleAnswers {
   necessaryForMedical: boolean;
   interfaces: string;
   aiUsed: boolean;
+  /** Extrait exact de la fiche source, renseigné par l'analyse automatique. */
+  evidence?: string;
+  /** Points que la fiche ne permet pas de trancher. */
+  uncertainties?: string[];
 }
 
 export interface ModuleInput {
