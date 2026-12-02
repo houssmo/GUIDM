@@ -145,7 +145,7 @@ export async function finalizeAssessmentAction(formData: FormData): Promise<void
   if (pending.length > 0) {
     redirect(
       `/app/evaluations/${assessmentId}?erreur=${encodeURIComponent(
-        `${pending.length} module${pending.length > 1 ? "s" : ""} sans questionnaire : renseignez-les avant de finaliser.`,
+        `${pending.length} module${pending.length > 1 ? "s" : ""} sans questionnaire : renseignez-${pending.length > 1 ? "les" : "le"} avant de finaliser.`,
       )}#modules`,
     );
   }
