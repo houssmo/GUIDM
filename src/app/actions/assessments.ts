@@ -146,7 +146,13 @@ export async function deduceModuleAnswersAction(formData: FormData): Promise<voi
       user.orgId,
       assessmentId,
       proposed.moduleId,
-      { ...defaultAnswers(), ...proposed.answers, deduced: true },
+      {
+        ...defaultAnswers(),
+        ...proposed.answers,
+        evidence: proposed.evidence,
+        uncertainties: proposed.uncertainties,
+        deduced: true,
+      },
       user.id,
     );
     saved += 1;
