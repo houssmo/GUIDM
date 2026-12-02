@@ -8,9 +8,9 @@ const GROUPS = [
     label: "Travail",
     links: [
       { href: "/app", label: "Tableau de bord", index: "01" },
-      { href: "/app/analyser", label: "Analyser une fiche", index: "02" },
-      { href: "/app/produits", label: "Produits", index: "03" },
-      { href: "/app/evaluations", label: "Dossiers", index: "04" },
+      { href: "/app/produits", label: "Produits", index: "02" },
+      { href: "/app/evaluations", label: "Dossiers", index: "03" },
+      { href: "/app/analyser", label: "Importer une fiche", index: "04" },
     ],
   },
   {

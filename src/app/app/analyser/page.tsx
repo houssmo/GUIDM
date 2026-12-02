@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ManualAssessmentForm } from "@/components/manual-assessment-form";
 import { Disclaimer, Notice, PageHead } from "@/components/ui";
 
@@ -5,15 +6,22 @@ export default function AnalyserPage() {
   return (
     <div>
       <PageHead
-        eyebrow="Saisie guidée"
-        title="Évaluer un produit"
-        description="Renseignez les caractéristiques du produit. Le moteur applique la MDCG 2019-11 et la règle 11, puis ouvre un dossier avec la qualification, le périmètre et la classe."
+        eyebrow="Import"
+        title="Importer une fiche existante"
+        description="Vous avez déjà une fiche produit rédigée ? Décrivez ici le produit et ses modules : GUIDM ouvre un dossier avec la qualification, le périmètre et la classe."
+        actions={
+          <Link className="btn btn-ghost" href="/app/produits/nouveau">
+            Créer un produit sans fiche
+          </Link>
+        }
       />
 
       <Notice tone="info">
-        Aucune fiche pré-rédigée n'est nécessaire. Vous décrivez les revendications, le traitement des
-        données et le risque clinique ; le moteur de règles reste seul juge de la qualification et de la
-        classe.
+        Le parcours habituel part du produit :{" "}
+        <strong>Produits → fiche produit → Nouveau dossier → modules</strong>. Cet écran sert quand
+        la fiche existe déjà et qu'il faut la verser d'un bloc dans un dossier. Aucune fiche
+        pré-rédigée n'est obligatoire : vous décrivez les revendications, le traitement des données et
+        le risque clinique, et le moteur de règles reste seul juge de la qualification et de la classe.
       </Notice>
 
       <div className="analysis-layout">

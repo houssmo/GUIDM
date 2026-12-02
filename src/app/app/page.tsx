@@ -23,11 +23,11 @@ export default async function DashboardPage() {
         description="Voici l'état de vos produits et de vos dossiers de qualification."
         actions={
           <>
-            <Link className="btn btn-primary" href="/app/analyser">
-              Analyser une fiche
-            </Link>
-            <Link className="btn btn-ghost" href="/app/produits/nouveau">
+            <Link className="btn btn-primary" href="/app/produits/nouveau">
               Nouveau produit
+            </Link>
+            <Link className="btn btn-ghost" href="/app/analyser">
+              Importer une fiche
             </Link>
           </>
         }
@@ -166,9 +166,28 @@ export default async function DashboardPage() {
             </ul>
           </section>
 
+          <section className="panel panel-tight">
+            <p className="eyebrow">Parcours</p>
+            <h2>Trois étapes</h2>
+            <ol className="mini-steps">
+              <li>
+                <Link href="/app/produits/nouveau">Décrire le produit</Link>
+              </li>
+              <li>
+                <Link href="/app/produits">Ouvrir un dossier</Link>
+              </li>
+              <li>
+                <Link href="/app/evaluations">Déduire, vérifier, finaliser</Link>
+              </li>
+            </ol>
+            <Link className="link-arrow" href="/app/produits/nouveau">
+              Créer un produit →
+            </Link>
+          </section>
+
           <section className="panel panel-tight panel-method">
             <p className="eyebrow">Méthode</p>
-            <h2>Cinq passages</h2>
+            <h2>Le raisonnement en cinq passages</h2>
             <ol className="mini-steps">
               <li>Destination</li>
               <li>Qualification module par module</li>

@@ -6,11 +6,21 @@ Ouvrir `/login`. Le compte de démonstration (`demo@guidm.fr` / `Guidm2026!`) do
 
 Pour un usage propre : `/register` crée une organisation et son administrateur.
 
-## Analyser une fiche automatiquement
+## Le parcours en trois étapes
 
-1. Ouvrir **Analyser une fiche** dans la navigation ou depuis le tableau de bord.
+1. **Décrire le produit** — `Produits → Nouveau produit`. Nom, fabricant, version, destination revendiquée, puis les modules et les revendications sur la fiche produit.
+2. **Ouvrir un dossier** — depuis la fiche produit, **Nouveau dossier**. Une référence `GUIDM-AAAA-NNNN` est attribuée.
+3. **Déduire, vérifier, finaliser** — dans le dossier, **Déduire les réponses manquantes** propose les réponses avec leur extrait et leurs points à vérifier ; vous relisez, corrigez, puis **Finaliser**.
+
+Un module sans questionnaire reste **« à qualifier »** : GUIDM ne le déclare pas hors périmètre par défaut.
+
+## Importer une fiche existante
+
+Ce parcours sert quand la fiche est déjà rédigée. Il ne remplace pas le parcours habituel : il le raccourcit.
+
+1. Ouvrir **Importer une fiche** dans la navigation ou depuis le tableau de bord.
 2. Coller l'intégralité de la fiche : revendications avec leurs supports, description, cibles, finalités déclarées, architecture fonctionnelle et cas d'usage. Ne pas retirer le tableau d'architecture : une ligne correspond à un module.
-3. Lancer **Analyser et ouvrir le dossier**. L'outil crée le produit, les revendications, les modules et un dossier en brouillon, puis ouvre l'atelier.
+3. Lancer **Analyser et ouvrir le dossier**. L'outil crée le produit, les revendications, les modules et un dossier en brouillon, puis ouvre l'atelier. Le dossier s'ouvre avec chaque module **à qualifier** : vous pouvez lancer **Déduire les réponses manquantes** plutôt que tout saisir à la main.
 4. Lire le panneau **Lecture de la fiche** : mode utilisé (IA ou déterministe), extraits cités, points à vérifier et notes. Si une clé IA n'est pas configurée sur l'instance, un avertissement l'indique et la lecture déterministe est utilisée.
 5. Corriger les réponses dans les modules. Les extraits et incertitudes sont conservés lors de l'enregistrement, mais ne remplacent pas votre analyse.
 
@@ -38,14 +48,17 @@ L'IA ne choisit pas la classe. Elle extrait des faits ; le moteur applique ensui
    - **Classe pilotée** et **interfaces** lorsqu'elles s'appliquent.
 3. Enregistrer chaque module. Le panneau de droite se met à jour : classe, périmètre, complétude, zones grises.
 4. Compléter les modules manquants. La complétude signale les informations attendues ; elle n'est pas un critère réglementaire, seulement un contrôle de cohérence.
-5. **Finaliser le dossier** lorsque la destination du produit et tous les modules sont renseignés au minimum. La finalisation fige un instantané.
+5. **Finaliser le dossier** lorsque la destination du produit et tous les modules sont renseignés ; la finalisation refuse un module sans questionnaire. Elle fige un instantané.
+
+Pour les revendications, la colonne **Nature** de la fiche produit permet de corriger une revendication mal enregistrée : choisir **Médicale** ou **Non médicale**, puis **Appliquer**.
 
 ## Lire le résultat
 
 - **Classe** : classe retenue pour le produit, la plus élevée des modules du périmètre.
 - **Qualification** : verdict par module (dispositif médical, accessoire, pilotage, nécessaire, hors périmètre, IVDR).
 - **Analyse** : mode de lecture de la fiche, extraits utilisés, points à vérifier et éventuel avertissement de repli sur la méthode déterministe.
-- **Périmètre** : trois colonnes — dans le périmètre, nécessaire au fonctionnement, hors périmètre — et les interfaces.
+- **Qualification** : un module sans questionnaire est affiché **« à qualifier »**, jamais « hors périmètre » par défaut.
+- **Périmètre** : trois ou quatre colonnes — dans le périmètre, nécessaire au fonctionnement, hors périmètre, à qualifier — et les interfaces.
 - **Conséquences** : procédure de conformité, organisme notifié ou non, obligations, jalons.
 - **Zones grises** : deux lectures sourcées et une recommandation.
 - **Sources** : chaque règle citée avec son article et un extrait.
