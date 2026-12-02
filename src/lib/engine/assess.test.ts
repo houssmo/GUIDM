@@ -330,6 +330,32 @@ describe("GUIDM — qualification, périmètre et classification", () => {
     expect(result.consequences.obligations.some((o) => o.id === "nb")).toBe(false);
   });
 
+  it("laisse à qualifier un module dont le questionnaire n'est pas renseigné", () => {
+    const { result } = run([module("Agenda", { answered: false })]);
+    expect(result.verdict).toBe("undetermined");
+    expect(result.modules[0].verdict).toBe("undetermined");
+    expect(result.modules[0].perimeter).toBe("unqualified");
+    expect(result.classification.deviceClass).toBeNull();
+    expect(result.scope.outModules).toHaveLength(0);
+    expect(result.scope.unqualifiedModules).toContain("Agenda");
+  });
+
+  it("conserve la classe établie tout en signalant un module à qualifier", () => {
+    const { result } = run([
+      module("Détection de nodules", {
+        purpose: "diagnosis",
+        dataAction: "interpretation",
+        significance: "informs",
+        harm: "serious",
+      }),
+      module("Agenda", { answered: false }),
+    ]);
+    expect(result.verdict).toBe("partly_mdsw");
+    expect(result.classification.deviceClass).toBe("IIa");
+    expect(result.scope.unqualifiedModules).toContain("Agenda");
+    expect(result.scope.outModules).toHaveLength(0);
+  });
+
   it("signale une classe I incohérente avec une finalité d'aide à la décision", () => {
     const input: AssessmentInput = {
       product: product(),

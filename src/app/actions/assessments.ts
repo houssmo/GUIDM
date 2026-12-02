@@ -141,6 +141,14 @@ export async function finalizeAssessmentAction(formData: FormData): Promise<void
   if (detail.modules.length === 0) {
     redirect(`/app/evaluations/${assessmentId}?erreur=${encodeURIComponent("Décrivez au moins un module avant de finaliser.")}`);
   }
+  const pending = detail.modules.filter((module) => !detail.answers[module.id]);
+  if (pending.length > 0) {
+    redirect(
+      `/app/evaluations/${assessmentId}?erreur=${encodeURIComponent(
+        `${pending.length} module${pending.length > 1 ? "s" : ""} sans questionnaire : renseignez-les avant de finaliser.`,
+      )}#modules`,
+    );
+  }
   if (detail.product.intended_purpose.trim().length < 10) {
     redirect(`/app/evaluations/${assessmentId}?erreur=${encodeURIComponent("Renseignez la destination du produit avant de finaliser.")}`);
   }

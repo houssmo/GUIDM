@@ -12,6 +12,7 @@ import {
   deleteClaim,
   deleteModule,
   deleteProduct,
+  updateClaim,
   updateModule,
   updateProduct,
 } from "@/lib/data";
@@ -23,6 +24,11 @@ function text(formData: FormData, key: string): string {
 function flag(formData: FormData, key: string): boolean {
   const value = formData.get(key);
   return value === "on" || value === "true" || value === "1";
+}
+
+function claimNature(formData: FormData): boolean {
+  const value = text(formData, "medicalClaim").toLowerCase();
+  return value === "medical" || value === "on" || value === "true" || value === "1";
 }
 
 function consistency(formData: FormData): string {
@@ -179,10 +185,27 @@ export async function addClaimAction(formData: FormData): Promise<void> {
     sourceType: text(formData, "sourceType") || "other",
     sourceRef: text(formData, "sourceRef"),
     text: claimText,
-    medicalClaim: flag(formData, "medicalClaim"),
+    medicalClaim: claimNature(formData),
   });
   revalidatePath(`/app/produits/${productId}`);
   redirect(`/app/produits/${productId}?ok=${encodeURIComponent("Revendication ajoutée.")}`);
+}
+
+export async function updateClaimAction(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  const productId = text(formData, "productId");
+  await updateClaim(user.orgId, text(formData, "claimId"), claimNature(formData));
+  await logAudit({
+    orgId: user.orgId,
+    userId: user.id,
+    actorName: user.name,
+    action: "mise à jour d'une revendication",
+    entityType: "product",
+    entityId: productId,
+    detail: text(formData, "claimId"),
+  });
+  revalidatePath(`/app/produits/${productId}`);
+  redirect(`/app/produits/${productId}?ok=${encodeURIComponent("Nature de la revendication mise à jour.")}`);
 }
 
 export async function deleteClaimAction(formData: FormData): Promise<void> {

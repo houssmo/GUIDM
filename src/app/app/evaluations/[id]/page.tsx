@@ -30,7 +30,16 @@ import {
   VERDICT_LABELS,
   formatDateTime,
 } from "@/lib/format";
-import { ClassBadge, Disclaimer, Notice, SourceChips, SourceList, StatusBadge, VerdictBadge } from "@/components/ui";
+import {
+  ClassBadge,
+  ClassificationBadge,
+  Disclaimer,
+  Notice,
+  SourceChips,
+  SourceList,
+  StatusBadge,
+  VerdictBadge,
+} from "@/components/ui";
 
 const CATEGORY_LABELS: Record<string, string> = {
   conformite: "Conformité",
@@ -84,7 +93,10 @@ export default async function AssessmentPage({
           </h1>
           <div className="meta-row">
             <StatusBadge status={assessment.status} />
-            <ClassBadge value={shownResult.classification.deviceClass} />
+            <ClassificationBadge
+              value={shownResult.classification.deviceClass}
+              undetermined={shownResult.verdict === "undetermined"}
+            />
             <span className="muted">Modifié le {formatDateTime(assessment.updated_at)}</span>
             {assessment.finalized_at ? (
               <span className="muted">Finalisé le {formatDateTime(assessment.finalized_at)}</span>
@@ -340,8 +352,8 @@ export default async function AssessmentPage({
 
                   {!ans ? (
                     <Notice tone="warning">
-                      Ce module n'a pas encore de questionnaire. Les valeurs par défaut sont
-                      utilisées : répondez avant de conclure.
+                      Ce module est <strong>à qualifier</strong> : aucune réponse n'a encore été
+                      saisie. GUIDM ne conclut pas à son absence de finalité médicale.
                     </Notice>
                   ) : null}
 
@@ -539,7 +551,9 @@ export default async function AssessmentPage({
                             ? "dispositif médical"
                             : outcome.perimeter === "support"
                               ? "nécessaire au dispositif"
-                              : "hors périmètre"}
+                              : outcome.perimeter === "out"
+                                ? "hors périmètre"
+                                : "à qualifier"}
                         </span>
                         {outcome.classification.branch !== "none" ? (
                           <span>Branche : {outcome.classification.branch}</span>
@@ -578,7 +592,11 @@ export default async function AssessmentPage({
                 <p className="eyebrow">3 · Synthèse</p>
                 <h2>Qualification et périmètre</h2>
               </div>
-              <ClassBadge value={shownResult.classification.deviceClass} large />
+              <ClassificationBadge
+                value={shownResult.classification.deviceClass}
+                undetermined={shownResult.verdict === "undetermined"}
+                large
+              />
             </div>
 
             <table className="table table-compact">
@@ -603,7 +621,9 @@ export default async function AssessmentPage({
                         ? "Dispositif médical"
                         : module.perimeter === "support"
                           ? "Nécessaire au DM"
-                          : "Hors périmètre"}
+                          : module.perimeter === "out"
+                            ? "Hors périmètre"
+                            : "À qualifier"}
                     </td>
                     <td>
                       {module.classification.class ? (
@@ -623,7 +643,11 @@ export default async function AssessmentPage({
               </tbody>
             </table>
 
-            <div className="scope-grid">
+            <div
+              className={`scope-grid ${
+                (shownResult.scope.unqualifiedModules ?? []).length > 0 ? "scope-grid-4" : ""
+              }`}
+            >
               <div className="scope-col scope-col-dm">
                 <p className="scope-title">Dans le périmètre</p>
                 {shownResult.scope.medicalModules.length === 0 ? (
@@ -650,7 +674,7 @@ export default async function AssessmentPage({
               </div>
               <div className="scope-col scope-col-out">
                 <p className="scope-title">Hors périmètre</p>
-                {shownResult.scope.outModules.length === 0 ? (
+                {(shownResult.scope.outModules ?? []).length === 0 ? (
                   <p className="scope-empty">Aucun module</p>
                 ) : (
                   shownResult.scope.outModules.map((name) => (
@@ -660,6 +684,16 @@ export default async function AssessmentPage({
                   ))
                 )}
               </div>
+              {(shownResult.scope.unqualifiedModules ?? []).length > 0 ? (
+                <div className="scope-col scope-col-unqualified">
+                  <p className="scope-title">À qualifier</p>
+                  {shownResult.scope.unqualifiedModules.map((name) => (
+                    <p className="scope-item" key={name}>
+                      {name}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
             </div>
 
             {interfaces.length > 0 ? (
@@ -793,7 +827,11 @@ export default async function AssessmentPage({
         <aside className="work-aside">
           <div className="result-card">
             <p className="eyebrow eyebrow-light">Résultat {finalized ? "finalisé" : "en direct"}</p>
-            <ClassBadge value={shownResult.classification.deviceClass} large />
+            <ClassificationBadge
+              value={shownResult.classification.deviceClass}
+              undetermined={shownResult.verdict === "undetermined"}
+              large
+            />
             <p className="result-verdict">{verdictLabel}</p>
             <p className="result-summary">{shownResult.summary}</p>
 

@@ -194,12 +194,17 @@ export function buildInput(
     })),
   };
 
-  const moduleInputs: ModuleInput[] = modules.map((module) => ({
-    id: module.id,
-    name: module.name,
-    description: module.description,
-    answers: answers[module.id] ?? defaultAnswers(),
-  }));
+  const moduleInputs: ModuleInput[] = modules.map((module) => {
+    const stored = answers[module.id];
+    return {
+      id: module.id,
+      name: module.name,
+      description: module.description,
+      answers: stored
+        ? { ...stored, answered: true }
+        : { ...defaultAnswers(), answered: false },
+    };
+  });
 
   return { product: productInput, modules: moduleInputs };
 }
@@ -403,6 +408,21 @@ export async function addClaim(params: {
     [newId(), params.productId, params.sourceType, params.sourceRef, params.text, params.medicalClaim ? 1 : 0, nowIso()],
   );
   await db.run(`UPDATE products SET updated_at = ? WHERE id = ?`, [nowIso(), params.productId]);
+}
+
+export async function updateClaim(
+  orgId: string,
+  claimId: string,
+  medicalClaim: boolean,
+): Promise<void> {
+  const db = await getDb();
+  const owned = await db.first<{ product_id: string }>(
+    `SELECT c.product_id FROM claims c JOIN products p ON p.id = c.product_id WHERE c.id = ? AND p.org_id = ?`,
+    [claimId, orgId],
+  );
+  if (!owned) return;
+  await db.run(`UPDATE claims SET medical_claim = ? WHERE id = ?`, [medicalClaim ? 1 : 0, claimId]);
+  await db.run(`UPDATE products SET updated_at = ? WHERE id = ?`, [nowIso(), owned.product_id]);
 }
 
 export async function deleteClaim(orgId: string, claimId: string): Promise<void> {

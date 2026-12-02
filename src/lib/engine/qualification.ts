@@ -81,6 +81,26 @@ export function qualifyModule(product: ProductInput, module: ModuleInput): Quali
   const a = module.answers;
   const steps: Step[] = [];
 
+  if (a.answered === false) {
+    steps.push(
+      step(
+        "questionnaire",
+        "Questionnaire du module",
+        "Aucune réponse n'a encore été saisie pour ce module.",
+        ["MDR-2-1", "MDCG-11-3.2"],
+        "Le module reste « à qualifier » : l'absence de réponse ne vaut pas absence de finalité médicale.",
+      ),
+    );
+    return {
+      verdict: "undetermined",
+      perimeter: "unqualified",
+      rationale:
+        "Le questionnaire de ce module n'est pas renseigné : sa qualification ne peut pas être établie. Répondez aux questions du module avant de conclure ; GUIDM ne le classe ni dans le périmètre, ni hors périmètre.",
+      steps,
+      sourceIds: ["MDR-2-1", "MDCG-11-3.2"],
+    };
+  }
+
   steps.push(
     step(
       "destination",

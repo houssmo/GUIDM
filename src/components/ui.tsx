@@ -9,7 +9,7 @@ const CLASS_LABELS: Record<string, string> = {
 };
 
 export function ClassBadge({ value, large = false }: { value: string | null | undefined; large?: boolean }) {
-  if (!value) return <span className="class-badge class-none">Non classé</span>;
+  if (!value) return <span className="class-badge class-none">—</span>;
   return (
     <span className={`class-badge class-${value.toLowerCase()} ${large ? "class-badge-lg" : ""}`}>
       {CLASS_LABELS[value] ?? value}
@@ -24,10 +24,25 @@ const VERDICTS: Record<string, { label: string; tone: string }> = {
   enabling: { label: "Nécessaire au DM", tone: "support" },
   not_mdsw: { label: "Hors périmètre", tone: "out" },
   ivd: { label: "Diagnostic in vitro", tone: "out" },
-  undetermined: { label: "À déterminer", tone: "warn" },
+  undetermined: { label: "À qualifier", tone: "warn" },
   partly_mdsw: { label: "Périmètre partiel", tone: "dm" },
   not_mdsW: { label: "Hors champ", tone: "out" },
 };
+
+export function ClassificationBadge({
+  value,
+  undetermined = false,
+  large = false,
+}: {
+  value: string | null | undefined;
+  undetermined?: boolean;
+  large?: boolean;
+}) {
+  if (!value && undetermined) {
+    return <span className={`verdict verdict-warn ${large ? "class-badge-lg" : ""}`}>À qualifier</span>;
+  }
+  return <ClassBadge value={value} large={large} />;
+}
 
 export function VerdictBadge({ value }: { value: string }) {
   const item = VERDICTS[value] ?? { label: value, tone: "out" };

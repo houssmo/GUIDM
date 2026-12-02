@@ -3602,3 +3602,21 @@ textarea {
     flex-direction: column;
   }
 }
+
+.claim-nature-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scope-grid-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.scope-col-unqualified {
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+
+.scope-col-unqualified .scope-title {
+  color: var(--warn);
+}

@@ -54,30 +54,39 @@ function buildScope(modules: ModuleOutcome[]): ScopeResult {
   const medicalModules = modules.filter((m) => m.perimeter === "dm").map((m) => m.name);
   const enablingModules = modules.filter((m) => m.perimeter === "support").map((m) => m.name);
   const outModules = modules.filter((m) => m.perimeter === "out").map((m) => m.name);
+  const unqualifiedModules = modules
+    .filter((m) => m.perimeter === "unqualified")
+    .map((m) => m.name);
   const interfaces = modules
     .filter((m) => m.steps.some((s) => s.id === "interfaces") || m.description.length > 0)
     .map((m) => ({ moduleId: m.moduleId, name: m.name, description: m.description }))
     .filter((m) => m.description.trim().length > 0);
 
+  const parts = [
+    medicalModules.length > 0
+      ? `${medicalModules.length} module${medicalModules.length > 1 ? "s" : ""} dans le périmètre du dispositif médical`
+      : null,
+    enablingModules.length > 0
+      ? `${enablingModules.length} fonctionnalité${enablingModules.length > 1 ? "s" : ""} non médicale${enablingModules.length > 1 ? "s" : ""} nécessaire${enablingModules.length > 1 ? "s" : ""} à son fonctionnement`
+      : null,
+    outModules.length > 0
+      ? `${outModules.length} module${outModules.length > 1 ? "s" : ""} hors périmètre`
+      : null,
+    unqualifiedModules.length > 0
+      ? `${unqualifiedModules.length} module${unqualifiedModules.length > 1 ? "s" : ""} à qualifier (questionnaire non renseigné)`
+      : null,
+  ].filter(Boolean);
+
   const summary =
-    medicalModules.length === 0
+    parts.length === 0
       ? "Aucun module ne relève du périmètre du dispositif médical."
-      : [
-          `${medicalModules.length} module${medicalModules.length > 1 ? "s" : ""} dans le périmètre du dispositif médical`,
-          enablingModules.length > 0
-            ? `${enablingModules.length} fonctionnalité${enablingModules.length > 1 ? "s" : ""} non médicale${enablingModules.length > 1 ? "s" : ""} nécessaire${enablingModules.length > 1 ? "s" : ""} à son fonctionnement`
-            : null,
-          outModules.length > 0
-            ? `${outModules.length} module${outModules.length > 1 ? "s" : ""} hors périmètre`
-            : null,
-        ]
-          .filter(Boolean)
-          .join(", ") + ".";
+      : `${parts.join(", ")}.`;
 
   return {
     medicalModules,
     enablingModules,
     outModules,
+    unqualifiedModules,
     interfaces,
     summary,
     sourceIds: ["MDCG-11-7", "MDR-A8-3.3", "MDR-2-2"],
@@ -421,9 +430,9 @@ export function assess(input: AssessmentInput): AssessmentResult {
 
   let verdict: AssessmentResult["verdict"];
   if (input.product.isIvd) verdict = "ivd";
-  else if (undetermined && inScope.length === 0) verdict = "undetermined";
+  else if (inScope.length === 0 && undetermined) verdict = "undetermined";
   else if (inScope.length === 0) verdict = "not_mdsw";
-  else if (outScope.length > 0) verdict = "partly_mdsw";
+  else if (outScope.length > 0 || undetermined) verdict = "partly_mdsw";
   else verdict = "mdsW";
 
   const classification = {

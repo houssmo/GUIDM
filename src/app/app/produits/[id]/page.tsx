@@ -7,6 +7,7 @@ import {
   deleteModuleAction,
   deleteProductAction,
   startAssessmentAction,
+  updateClaimAction,
   updateModuleAction,
   updateProductAction,
 } from "@/app/actions/products";
@@ -327,9 +328,22 @@ export default async function ProductPage({
                   <td className="muted">{claim.source_ref || "—"}</td>
                   <td className="claim-text">« {claim.text} »</td>
                   <td>
-                    <span className={`tag ${claim.medical_claim ? "tag-medical" : "tag-neutral"}`}>
-                      {claim.medical_claim ? "Médicale" : "Non médicale"}
-                    </span>
+                    <form action={updateClaimAction} className="claim-nature-form">
+                      <input type="hidden" name="productId" value={product.id} />
+                      <input type="hidden" name="claimId" value={claim.id} />
+                      <select
+                        className={`select select-sm ${claim.medical_claim ? "tag-medical" : ""}`}
+                        name="medicalClaim"
+                        defaultValue={claim.medical_claim ? "medical" : "nonmedical"}
+                        aria-label={`Nature de la revendication « ${claim.text} »`}
+                      >
+                        <option value="medical">Médicale</option>
+                        <option value="nonmedical">Non médicale</option>
+                      </select>
+                      <button className="btn btn-ghost btn-sm" type="submit">
+                        Appliquer
+                      </button>
+                    </form>
                   </td>
                   <td>
                     <form action={deleteClaimAction}>

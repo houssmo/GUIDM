@@ -12,7 +12,13 @@ import {
 } from "@/lib/engine";
 import type { ModuleAnswers } from "@/lib/engine";
 import { CONSISTENCY_LABELS, SOURCE_TYPE_LABELS, VERDICT_LABELS, formatDateTime } from "@/lib/format";
-import { ClassBadge, Disclaimer, SourceList, StatusBadge, VerdictBadge } from "@/components/ui";
+import {
+  ClassificationBadge,
+  Disclaimer,
+  SourceList,
+  StatusBadge,
+  VerdictBadge,
+} from "@/components/ui";
 import { PrintButton } from "@/components/print-button";
 
 function answerValue(answers: ModuleAnswers, key: keyof ModuleAnswers): string {
@@ -84,7 +90,11 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             </p>
           </div>
           <div className="report-verdict">
-            <ClassBadge value={result.classification.deviceClass} large />
+            <ClassificationBadge
+              value={result.classification.deviceClass}
+              undetermined={result.verdict === "undetermined"}
+              large
+            />
             <p>{verdictLabel}</p>
             <StatusBadge status={assessment.status} />
           </div>
@@ -166,11 +176,18 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
                   {outcome ? <VerdictBadge value={outcome.verdict} /> : null}
                 </div>
                 <p className="report-module-purpose">{module.description || "Description non renseignée."}</p>
+                {module.answers.answered === false ? (
+                  <p className="report-note">
+                    <strong>Module à qualifier.</strong> Aucune réponse n'a encore été saisie : GUIDM
+                    ne conclut ni à une finalité médicale, ni à une absence de finalité médicale.
+                  </p>
+                ) : null}
                 {module.answers.evidence ? (
                   <p className="report-evidence">
                     <strong>Extrait de la fiche.</strong> « {module.answers.evidence} »
                   </p>
                 ) : null}
+                {module.answers.answered === false ? null : (
                 <table className="report-table report-table-answers">
                   <tbody>
                     <tr>
@@ -215,6 +232,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
                     </tr>
                   </tbody>
                 </table>
+                )}
                 {outcome ? (
                   <>
                     <p className="report-rationale">{outcome.rationale}</p>
@@ -231,7 +249,9 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
                               ? "Dispositif médical"
                               : outcome.perimeter === "support"
                                 ? "Nécessaire au dispositif"
-                                : "Hors périmètre"}
+                                : outcome.perimeter === "out"
+                                  ? "Hors périmètre"
+                                  : "À qualifier"}
                           </td>
                         </tr>
                         <tr>
@@ -301,6 +321,12 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
               </ul>
             </div>
           </div>
+          {(result.scope.unqualifiedModules ?? []).length > 0 ? (
+            <p className="report-note">
+              <strong>À qualifier.</strong> {(result.scope.unqualifiedModules ?? []).join(", ")} —
+              questionnaire non renseigné : ces modules ne sont ni dans le périmètre, ni hors périmètre.
+            </p>
+          ) : null}
           <p className="report-note">
             Les fonctionnalités non médicales nécessaires au fonctionnement du dispositif ne sont pas
             certifiées séparément : elles sont décrites et évaluées avec lui (MDCG 2019-11, section 7).

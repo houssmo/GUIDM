@@ -61,6 +61,8 @@ export interface ModuleAnswers {
   necessaryForMedical: boolean;
   interfaces: string;
   aiUsed: boolean;
+  /** false lorsque le questionnaire du module n'a pas encore été renseigné. */
+  answered?: boolean;
   /** Extrait exact de la fiche source, renseigné par l'analyse automatique. */
   evidence?: string;
   /** Points que la fiche ne permet pas de trancher. */
@@ -117,7 +119,7 @@ export type ModuleVerdict =
   | "ivd"
   | "undetermined";
 
-export type Perimeter = "dm" | "support" | "out";
+export type Perimeter = "dm" | "support" | "out" | "unqualified";
 
 export interface ModuleClassification {
   class: DeviceClass | null;
@@ -153,6 +155,7 @@ export interface ScopeResult {
   medicalModules: string[];
   enablingModules: string[];
   outModules: string[];
+  unqualifiedModules: string[];
   interfaces: Array<{ moduleId: string; name: string; description: string }>;
   summary: string;
   sourceIds: string[];
