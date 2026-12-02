@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { analyseFicheAction } from "@/app/actions/analysis";
 import { ManualAssessmentForm } from "@/components/manual-assessment-form";
 import { Disclaimer, Notice, PageHead } from "@/components/ui";
 
@@ -8,7 +9,7 @@ export default function AnalyserPage() {
       <PageHead
         eyebrow="Import"
         title="Importer une fiche existante"
-        description="Vous avez déjà une fiche produit rédigée ? Décrivez ici le produit et ses modules : GUIDM ouvre un dossier avec la qualification, le périmètre et la classe."
+        description="Collez la fiche complète pour créer d'un coup le produit, ses modules et un dossier ; ou décrivez le produit à la main dans la saisie guidée."
         actions={
           <Link className="btn btn-ghost" href="/app/produits/nouveau">
             Créer un produit sans fiche
@@ -18,16 +19,61 @@ export default function AnalyserPage() {
 
       <Notice tone="info">
         Le parcours habituel part du produit :{" "}
-        <strong>Produits → fiche produit → Nouveau dossier → modules</strong>. Cet écran sert quand
-        la fiche existe déjà et qu'il faut la verser d'un bloc dans un dossier. Aucune fiche
-        pré-rédigée n'est obligatoire : vous décrivez les revendications, le traitement des données et
-        le risque clinique, et le moteur de règles reste seul juge de la qualification et de la classe.
+        <strong>Produits → fiche produit → Nouveau dossier → modules</strong>. L'import sert quand la
+        fiche existe déjà : elle est lue, le produit et les modules sont créés, puis le moteur de
+        règles reste seul juge de la qualification et de la classe.
       </Notice>
 
       <div className="analysis-layout">
-        <section className="panel">
-          <ManualAssessmentForm />
-        </section>
+        <div className="stack">
+          <section className="panel">
+            <div className="panel-head">
+              <div>
+                <p className="eyebrow">Fiche complète</p>
+                <h2>Coller une fiche</h2>
+                <p className="section-lede">
+                  Revendications, description, finalités déclarées et tableau d'architecture (M1,
+                  M2…). Chaque ligne du tableau devient un module, y compris les fonctions
+                  administratives.
+                </p>
+              </div>
+            </div>
+            <form action={analyseFicheAction} className="form">
+              <label className="field">
+                <span>Fiche produit</span>
+                <textarea
+                  className="textarea"
+                  name="fiche"
+                  rows={12}
+                  minLength={100}
+                  required
+                  placeholder={
+                    "Fiche P1 : Nom du produit Éditeur Raison sociale · Statut : …\nDescription : …\nFinalités déclarées : …\nArchitecture fonctionnelle\nM1 Nom du module Fonction réalisée, pour qui, avec quelles entrées et sorties.\nM2 Nom du module Fonction réalisée…\nCas d'usage : …"
+                  }
+                />
+              </label>
+              <div className="form-foot">
+                <button className="btn btn-primary" type="submit">
+                  Analyser et ouvrir le dossier
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section className="panel">
+            <div className="panel-head">
+              <div>
+                <p className="eyebrow">Sans fiche</p>
+                <h2>Saisie guidée</h2>
+                <p className="section-lede">
+                  Quelques questions suffisent : une fonction logicielle est évaluée, puis le dossier
+                  peut être complété module par module.
+                </p>
+              </div>
+            </div>
+            <ManualAssessmentForm />
+          </section>
+        </div>
 
         <aside className="stack">
           <section className="panel panel-tight">
