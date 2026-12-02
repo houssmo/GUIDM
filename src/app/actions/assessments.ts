@@ -7,6 +7,7 @@ import { logAudit } from "@/lib/audit";
 import {
   addModule,
   buildInput,
+  defaultAnswers,
   deleteModule,
   finalizeAssessment,
   getAssessment,
@@ -16,6 +17,7 @@ import {
   updateModule,
 } from "@/lib/data";
 import { assess } from "@/lib/engine";
+import { deduceModuleAnswers } from "@/lib/deduction";
 import type { DataAction, DecisionSignificance, DeviceClass, HarmLevel, ModuleAnswers, ModulePurpose, ModuleRole } from "@/lib/engine";
 
 const ROLES: ModuleRole[] = ["independent", "driving", "accessory", "enabling", "non_medical"];
@@ -95,6 +97,83 @@ export async function saveModuleAnswersAction(formData: FormData): Promise<void>
 
   revalidatePath(`/app/evaluations/${assessmentId}`);
   redirect(`/app/evaluations/${assessmentId}?ok=${encodeURIComponent("Réponses enregistrées.")}#module-${moduleId}`);
+}
+
+export async function deduceModuleAnswersAction(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  const assessmentId = text(formData, "assessmentId");
+  const detail = await getAssessment(user.orgId, assessmentId);
+  if (!detail) redirect("/app/evaluations");
+  if (detail.assessment.status === "finalized") {
+    redirect(
+      `/app/evaluations/${assessmentId}?erreur=${encodeURIComponent("Rouvrez le dossier avant de déduire les réponses.")}`,
+    );
+  }
+  if (detail.modules.length === 0) {
+    redirect(
+      `/app/evaluations/${assessmentId}?erreur=${encodeURIComponent("Décrivez au moins un module avant de déduire les réponses.")}#modules`,
+    );
+  }
+
+  const pending = detail.modules.filter((module) => !detail.answers[module.id]);
+  if (pending.length === 0) {
+    redirect(
+      `/app/evaluations/${assessmentId}?erreur=${encodeURIComponent("Tous les modules ont déjà un questionnaire : déduisez de nouvelles réponses après avoir retiré un module ou rouvert le dossier.")}#modules`,
+    );
+  }
+
+  const result = await deduceModuleAnswers({
+    product: {
+      name: detail.product.name,
+      description: detail.product.description,
+      intendedPurpose: detail.product.intended_purpose,
+      claims: detail.claims.map((claim) => ({
+        text: claim.text,
+        medicalClaim: claim.medical_claim === 1,
+      })),
+    },
+    modules: pending.map((module) => ({
+      id: module.id,
+      name: module.name,
+      description: module.description,
+    })),
+  });
+
+  let saved = 0;
+  for (const proposed of result.modules) {
+    if (detail.answers[proposed.moduleId]) continue;
+    await saveModuleAnswers(
+      user.orgId,
+      assessmentId,
+      proposed.moduleId,
+      { ...defaultAnswers(), ...proposed.answers, deduced: true },
+      user.id,
+    );
+    saved += 1;
+  }
+
+  await logAudit({
+    orgId: user.orgId,
+    userId: user.id,
+    actorName: user.name,
+    action: "déduction des réponses des modules",
+    entityType: "assessment",
+    entityId: assessmentId,
+    detail: `${saved} module(s) · ${result.mode === "ai" ? "IA" : "déterministe"} · ${result.model}`,
+  });
+
+  revalidatePath(`/app/evaluations/${assessmentId}`);
+  if (saved === 0) {
+    redirect(
+      `/app/evaluations/${assessmentId}?erreur=${encodeURIComponent("Aucune réponse n'a pu être proposée pour les modules en attente.")}#modules`,
+    );
+  }
+
+  const message =
+    result.mode === "ai"
+      ? `Réponses proposées pour ${saved} module${saved > 1 ? "s" : ""} (${result.model}). Vérifiez chaque extrait avant de finaliser.`
+      : `Réponses proposées pour ${saved} module${saved > 1 ? "s" : ""} par la lecture déterministe. Vérifiez chaque extrait avant de finaliser.`;
+  redirect(`/app/evaluations/${assessmentId}?ok=${encodeURIComponent(message)}#modules`);
 }
 
 export async function addAssessmentModuleAction(formData: FormData): Promise<void> {

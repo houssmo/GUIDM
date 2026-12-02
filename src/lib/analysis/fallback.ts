@@ -89,7 +89,7 @@ function splitNameFunction(body: string): { name: string; functionText: string }
   };
 }
 
-function inferPurpose(name: string, body: string, productText: string): ModulePurpose {
+export function inferPurpose(name: string, body: string, productText: string): ModulePurpose {
   const text = `${name} ${body}`.toLowerCase();
   const product = productText.toLowerCase();
 
@@ -128,7 +128,7 @@ function inferPurpose(name: string, body: string, productText: string): ModulePu
   return "none";
 }
 
-function inferRole(
+export function inferRole(
   purpose: ModulePurpose,
   name: string,
   body: string,
@@ -149,7 +149,7 @@ function inferRole(
   return "non_medical";
 }
 
-function inferAnswers(
+export function inferAnswers(
   name: string,
   body: string,
   productText: string,

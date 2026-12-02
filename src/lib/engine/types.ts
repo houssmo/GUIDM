@@ -63,6 +63,8 @@ export interface ModuleAnswers {
   aiUsed: boolean;
   /** false lorsque le questionnaire du module n'a pas encore été renseigné. */
   answered?: boolean;
+  /** true lorsque les réponses ont été proposées automatiquement, à vérifier. */
+  deduced?: boolean;
   /** Extrait exact de la fiche source, renseigné par l'analyse automatique. */
   evidence?: string;
   /** Points que la fiche ne permet pas de trancher. */

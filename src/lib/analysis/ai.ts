@@ -143,7 +143,11 @@ function textFromOpenAi(payload: unknown): string {
   return data?.choices?.[0]?.message?.content ?? "";
 }
 
-export async function requestAnalysis(config: AiConfig, fiche: string): Promise<string> {
+export async function requestPrompt(
+  config: AiConfig,
+  system: string,
+  user: string,
+): Promise<string> {
   if (config.provider === "anthropic") {
     const payload = await postJson(
       endpoint(config.baseUrl, "/messages"),
@@ -154,8 +158,8 @@ export async function requestAnalysis(config: AiConfig, fiche: string): Promise<
       {
         model: config.model,
         max_tokens: MAX_OUTPUT_TOKENS,
-        system: ANALYSIS_SYSTEM_PROMPT,
-        messages: [{ role: "user", content: buildFichePrompt(fiche) }],
+        system,
+        messages: [{ role: "user", content: user }],
         ...(config.model === "claude-sonnet-5-5"
           ? {
               // L'extraction ne nécessite pas de raisonnement préalable long.
@@ -176,10 +180,14 @@ export async function requestAnalysis(config: AiConfig, fiche: string): Promise<
       max_tokens: MAX_OUTPUT_TOKENS,
       temperature: 0.1,
       messages: [
-        { role: "system", content: ANALYSIS_SYSTEM_PROMPT },
-        { role: "user", content: buildFichePrompt(fiche) },
+        { role: "system", content: system },
+        { role: "user", content: user },
       ],
     },
   );
   return textFromOpenAi(payload);
+}
+
+export async function requestAnalysis(config: AiConfig, fiche: string): Promise<string> {
+  return requestPrompt(config, ANALYSIS_SYSTEM_PROMPT, buildFichePrompt(fiche));
 }

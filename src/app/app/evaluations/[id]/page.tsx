@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   addAssessmentModuleAction,
+  deduceModuleAnswersAction,
   deleteAssessmentModuleAction,
   deleteAssessmentAction,
   finalizeAssessmentAction,
@@ -274,6 +275,23 @@ export default async function AssessmentPage({
               </span>
             </div>
 
+            {!finalized && modules.length > 0 ? (
+              <form action={deduceModuleAnswersAction} className="deduction-form">
+                <input type="hidden" name="assessmentId" value={assessment.id} />
+                <div>
+                  <p className="deduction-title">Déduire les réponses des modules</p>
+                  <p className="muted">
+                    À partir de la destination du produit et de la description de chaque module,
+                    GUIDM propose les réponses et l'extrait qui les justifie. Le moteur reste seul
+                    juge de la qualification et de la classe.
+                  </p>
+                </div>
+                <button className="btn btn-ghost" type="submit">
+                  Déduire les réponses manquantes
+                </button>
+              </form>
+            ) : null}
+
             {modules.length === 0 ? (
               <div className="panel empty">
                 <p className="empty-title">Aucun module à qualifier.</p>
@@ -295,6 +313,14 @@ export default async function AssessmentPage({
                       <p className="muted">{module.description || "Description à compléter."}</p>
                     </div>
                     <div className="module-badges">
+                      {ans?.deduced ? (
+                        <span
+                          className="tag tag-neutral"
+                          title="Réponses proposées automatiquement : à vérifier avant de finaliser."
+                        >
+                          Proposé
+                        </span>
+                      ) : null}
                       {outcome ? <VerdictBadge value={outcome.verdict} /> : null}
                       {outcome?.classification.class ? (
                         <ClassBadge value={outcome.classification.class} />
