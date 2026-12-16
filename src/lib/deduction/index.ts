@@ -157,6 +157,16 @@ function mergeAiResult(
   const byName = new Map(input.modules.map((module) => [nameKey(module.name), module]));
   const modules: DeducedModule[] = [];
 
+  // Le modèle cite parfois un identifiant technique : on le remplace par le nom
+  // lisible du module avant de l'afficher dans le dossier.
+  const humanise = (value: string): string => {
+    let text = value;
+    for (const module of input.modules) {
+      if (text.includes(module.id)) text = text.split(module.id).join(`« ${module.name} »`);
+    }
+    return text;
+  };
+
   for (const entry of array(root.modules)) {
     const item = record(entry);
     const idText = str(item.moduleId ?? item.id);
@@ -173,7 +183,7 @@ function mergeAiResult(
         str(item.evidence).slice(0, 400) ||
         baseModule?.evidence ||
         module.description.slice(0, 380),
-      uncertainties: uniqueStrings(item.uncertainties, 8),
+      uncertainties: uniqueStrings(item.uncertainties, 8).map(humanise),
     });
   }
 
@@ -186,7 +196,7 @@ function mergeAiResult(
   return {
     modules,
     confidence: oneOf(root.confidence, ["high", "medium", "low"], "medium"),
-    notes: uniqueStrings(root.notes, 8),
+    notes: uniqueStrings(root.notes, 8).map(humanise),
   };
 }
 

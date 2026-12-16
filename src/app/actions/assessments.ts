@@ -11,6 +11,7 @@ import {
   deleteModule,
   finalizeAssessment,
   getAssessment,
+  getProduct,
   reopenAssessment,
   saveModuleAnswers,
   deleteAssessment,
@@ -18,6 +19,8 @@ import {
 } from "@/lib/data";
 import { assess } from "@/lib/engine";
 import { deduceModuleAnswers } from "@/lib/deduction";
+import { proposeModules } from "@/lib/generation";
+import { similarName } from "@/lib/generation/names";
 import type { DataAction, DecisionSignificance, DeviceClass, HarmLevel, ModuleAnswers, ModulePurpose, ModuleRole } from "@/lib/engine";
 
 const ROLES: ModuleRole[] = ["independent", "driving", "accessory", "enabling", "non_medical"];
@@ -182,6 +185,136 @@ export async function deduceModuleAnswersAction(formData: FormData): Promise<voi
   redirect(`/app/evaluations/${assessmentId}?ok=${encodeURIComponent(message)}#modules`);
 }
 
+/**
+ * Découpe le produit en modules à partir de sa destination, de sa description
+ * et de ses revendications. Les modules créés restent à qualifier : le moteur
+ * applique ensuite la MDCG 2019-11, jamais le modèle.
+ */
+export async function proposeModulesAction(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  const assessmentId = text(formData, "assessmentId");
+  const assessment = assessmentId ? await getAssessment(user.orgId, assessmentId) : null;
+  const productId = assessment?.product.id ?? text(formData, "productId");
+  if (!productId) redirect("/app/produits");
+
+  const back = assessment ? `/app/evaluations/${assessmentId}` : `/app/produits/${productId}`;
+
+  if (assessment && assessment.assessment.status === "finalized") {
+    redirect(
+      `/app/evaluations/${assessmentId}?erreur=${encodeURIComponent("Rouvrez le dossier avant de proposer des modules.")}#modules`,
+    );
+  }
+
+  const product = assessment
+    ? { ...assessment.product, modules: assessment.modules, claims: assessment.claims }
+    : await getProduct(user.orgId, productId);
+  if (!product) redirect("/app/produits");
+
+  if (product.description.trim().length + product.intended_purpose.trim().length < 30) {
+    redirect(
+      `${back}?erreur=${encodeURIComponent("Renseignez la destination ou la description du produit avant de proposer des modules.")}#modules`,
+    );
+  }
+
+  const result = await proposeModules({
+    name: product.name,
+    description: product.description,
+    intendedPurpose: product.intended_purpose,
+    claims: product.claims.map((claim) => ({
+      text: claim.text,
+      medicalClaim: claim.medical_claim === 1,
+    })),
+  });
+
+  const existing = product.modules.map((module) => module.name);
+  const created: Array<{ id: string; name: string; description: string }> = [];
+  for (const module of result.modules) {
+    if (existing.some((other) => similarName(other, module.name))) continue;
+    existing.push(module.name);
+    const id = await addModule(productId, module.name, module.description);
+    created.push({ id, name: module.name, description: module.description });
+  }
+
+  // Le clic qualifie aussi les modules déjà présents sans questionnaire :
+  // l'utilisateur ne doit pas avoir à relancer une seconde action.
+  const pending: Array<{ id: string; name: string; description: string }> = [
+    ...(assessment
+      ? assessment.modules
+          .filter((module) => !assessment.answers[module.id])
+          .map((module) => ({
+            id: module.id,
+            name: module.name,
+            description: module.description,
+          }))
+      : []),
+    ...created,
+  ];
+
+  let deduced = 0;
+  let deductionMode = "lecture déterministe";
+  if (assessment && pending.length > 0) {
+    const deduction = await deduceModuleAnswers({
+      product: {
+        name: product.name,
+        description: product.description,
+        intendedPurpose: product.intended_purpose,
+        claims: product.claims.map((claim) => ({
+          text: claim.text,
+          medicalClaim: claim.medical_claim === 1,
+        })),
+      },
+      modules: pending,
+    });
+    deductionMode = deduction.mode === "ai" ? deduction.model : "lecture déterministe";
+    for (const proposed of deduction.modules) {
+      if (!pending.some((module) => module.id === proposed.moduleId)) continue;
+      await saveModuleAnswers(
+        user.orgId,
+        assessmentId,
+        proposed.moduleId,
+        {
+          ...defaultAnswers(),
+          ...proposed.answers,
+          evidence: proposed.evidence,
+          uncertainties: proposed.uncertainties,
+          deduced: true,
+        },
+        user.id,
+      );
+      deduced += 1;
+    }
+  }
+
+  await logAudit({
+    orgId: user.orgId,
+    userId: user.id,
+    actorName: user.name,
+    action: "proposition de modules",
+    entityType: assessment ? "assessment" : "product",
+    entityId: assessmentId || productId,
+    detail: `${created.length} module(s) · ${deduced} qualifié(s) · ${result.mode === "ai" ? "IA" : "déterministe"} · ${result.model}`,
+  });
+
+  revalidatePath(back);
+
+  if (!assessment) {
+    const count = `${created.length} module${created.length > 1 ? "s" : ""}`;
+    redirect(
+      `${back}?ok=${encodeURIComponent(
+        created.length === 0
+          ? "Les modules déjà présents couvrent la description du produit."
+          : `${count} proposé${created.length > 1 ? "s" : ""} (${result.mode === "ai" ? result.model : "lecture déterministe"}). Ouvrez un dossier et cliquez sur « Proposer et qualifier les modules » pour les classer.`,
+      )}#modules`,
+    );
+  }
+
+  const message =
+    deduced === 0
+      ? "Aucune réponse n'a pu être proposée automatiquement : complétez les questionnaires des modules."
+      : `${deduced} module${deduced > 1 ? "s" : ""} qualifié${deduced > 1 ? "s" : ""} (${deductionMode})${created.length > 0 ? `, dont ${created.length} nouveau${created.length > 1 ? "x" : ""}` : ""}. Vérifiez les extraits avant de finaliser.`;
+  redirect(`${back}?ok=${encodeURIComponent(message)}#modules`);
+}
+
 export async function addAssessmentModuleAction(formData: FormData): Promise<void> {
   const user = await requireUser();
   const assessmentId = text(formData, "assessmentId");
@@ -190,6 +323,12 @@ export async function addAssessmentModuleAction(formData: FormData): Promise<voi
   const name = text(formData, "name");
   if (name.length < 2) {
     redirect(`/app/evaluations/${assessmentId}?erreur=${encodeURIComponent("Le nom du module est requis.")}#modules`);
+  }
+  const duplicate = detail.modules.find((module) => similarName(module.name, name));
+  if (duplicate) {
+    redirect(
+      `/app/evaluations/${assessmentId}?erreur=${encodeURIComponent(`Un module proche existe déjà : « ${duplicate.name} ». Modifiez-le plutôt que d'en créer un second.`)}#modules`,
+    );
   }
   await addModule(detail.product.id, name, text(formData, "description"));
   revalidatePath(`/app/evaluations/${assessmentId}`);
@@ -231,6 +370,21 @@ export async function finalizeAssessmentAction(formData: FormData): Promise<void
     redirect(
       `/app/evaluations/${assessmentId}?erreur=${encodeURIComponent(
         `${pending.length} module${pending.length > 1 ? "s" : ""} sans questionnaire : renseignez-${pending.length > 1 ? "les" : "le"} avant de finaliser.`,
+      )}#modules`,
+    );
+  }
+  const unknownDriven = detail.modules.filter((module) => {
+    const answers = detail.answers[module.id];
+    return answers?.role === "driving" && answers.drivenDeviceClass === "unknown";
+  });
+  if (unknownDriven.length > 0) {
+    const names = unknownDriven
+      .slice(0, 3)
+      .map((module) => `« ${module.name} »`)
+      .join(", ");
+    redirect(
+      `/app/evaluations/${assessmentId}?erreur=${encodeURIComponent(
+        `${names} pilote${unknownDriven.length > 1 ? "nt" : ""} un dispositif dont la classe n'est pas renseignée : la classe du produit ne peut pas être établie (règle 3.3).`,
       )}#modules`,
     );
   }

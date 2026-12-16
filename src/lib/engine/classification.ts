@@ -85,7 +85,9 @@ export function classifyModule(
   const decisionInfo = a.purpose !== "none" && a.purpose !== "monitoring" && a.significance !== "none";
   const grid = a.significance === "none" ? undefined : gridClass(a.significance, a.harm);
 
-  if (decisionInfo && grid) {
+  // La règle d'application 3.3 gouverne le logiciel de pilotage : la règle 11
+  // ne s'applique qu'aux logiciels autonomes et accessoires (MDCG 2019-11, 4.1).
+  if (!ctx.isDriving && decisionInfo && grid) {
     const literal = rule11aClass(a.harm);
     candidates.push({
       rule: "Règle 11 a) — information pour une décision diagnostique ou thérapeutique",
@@ -101,7 +103,7 @@ export function classifyModule(
     }
   }
 
-  if (monitors) {
+  if (!ctx.isDriving && monitors) {
     const cls = rule11bClass(a);
     candidates.push({
       rule: "Règle 11 b) — surveillance de processus physiologiques",
@@ -115,7 +117,7 @@ export function classifyModule(
     });
   }
 
-  if (!decisionInfo && !monitors) {
+  if (!ctx.isDriving && !decisionInfo && !monitors) {
     candidates.push({
       rule: "Règle 11 c) — tous les autres logiciels",
       class: "I",
@@ -176,15 +178,15 @@ export function classifyModule(
     ? "22"
     : a.contraception
       ? "15"
-      : decisionInfo
-        ? "11a"
-        : monitors
-          ? "11b"
-          : ctx.isDriving
-            ? "3.3"
+      : ctx.isDriving
+        ? "3.3"
+        : decisionInfo
+          ? "11a"
+          : monitors
+            ? "11b"
             : "11c";
 
-  if (!decisionInfo && !monitors && !a.closedLoop && !a.contraception) {
+  if (!ctx.isDriving && !decisionInfo && !monitors && !a.closedLoop && !a.contraception) {
     notes.push(
       "Aucune règle de décision ni de surveillance ne s'applique : le logiciel relève de la classe I. Il reste soumis au MDR, mais sans organisme notifié (sauf fonction de mesure ou stérilité).",
     );

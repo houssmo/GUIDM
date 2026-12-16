@@ -61,6 +61,7 @@ CONSIGNES
 - "evidence" reprend les mots de la description, sans reformulation.
 - "drivenDeviceClass" uniquement si le rôle est "driving" et que la classe est connue.
 - "uncertainties" signale en priorité une gravité non qualifiée, une nécessité non démontrée, une classe pilotée inconnue.
+- Dans "uncertainties", cite les modules par leur nom, jamais par un identifiant technique.
 - Réponds uniquement par l'objet JSON.`;
 
 export function buildDeductionPrompt(input: DeductionInput): string {

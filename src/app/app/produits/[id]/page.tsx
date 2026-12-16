@@ -11,6 +11,7 @@ import {
   updateModuleAction,
   updateProductAction,
 } from "@/app/actions/products";
+import { proposeModulesAction } from "@/app/actions/assessments";
 import { requireUser } from "@/lib/auth/session";
 import { getProduct } from "@/lib/data";
 import { formatDate, SOURCE_TYPE_LABELS } from "@/lib/format";
@@ -289,6 +290,20 @@ export default async function ProductPage({
           </div>
           <button className="btn btn-ghost" type="submit">
             Ajouter le module
+          </button>
+        </form>
+
+        <form action={proposeModulesAction} className="inline-form inline-form-bordered">
+          <input type="hidden" name="productId" value={product.id} />
+          <div>
+            <p className="eyebrow">Découpage automatique</p>
+            <p className="muted">
+              GUIDM propose les modules à partir de la destination, de la description et des
+              revendications du produit.
+            </p>
+          </div>
+          <button className="btn btn-primary" type="submit">
+            Proposer les modules
           </button>
         </form>
       </section>

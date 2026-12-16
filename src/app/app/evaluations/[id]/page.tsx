@@ -6,12 +6,14 @@ import {
   deleteAssessmentModuleAction,
   deleteAssessmentAction,
   finalizeAssessmentAction,
+  proposeModulesAction,
   reopenAssessmentAction,
   saveModuleAnswersAction,
   updateAssessmentModuleAction,
 } from "@/app/actions/assessments";
 import { requireUser } from "@/lib/auth/session";
 import { buildInput, getAssessment, parseSnapshot, parseAnswers } from "@/lib/data";
+import { findDuplicates } from "@/lib/generation/names";
 import {
   ACTION_LABELS,
   HARM_LABELS,
@@ -292,11 +294,24 @@ export default async function AssessmentPage({
               </form>
             ) : null}
 
+            {(() => {
+              const pairs = findDuplicates(modules.map((module) => module.name));
+              if (pairs.length === 0) return null;
+              return (
+                <Notice tone="warning">
+                  <strong>Modules en double.</strong>{" "}
+                  {pairs.map(([a, b]) => `« ${a} » et « ${b} »`).join(" ; ")} décrivent la même
+                  fonction. Supprimez le doublon : il fausse le périmètre et la complétude.
+                </Notice>
+              );
+            })()}
+
             {modules.length === 0 ? (
               <div className="panel empty">
                 <p className="empty-title">Aucun module à qualifier.</p>
                 <p className="empty-body">
-                  Ajoutez au moins une brique fonctionnelle pour lancer le raisonnement.
+                  Laissez GUIDM découper le produit et qualifier chaque module, ou ajoutez une
+                  brique fonctionnelle à la main.
                 </p>
               </div>
             ) : null}
@@ -482,6 +497,9 @@ export default async function AssessmentPage({
                               </option>
                             ))}
                           </select>
+                          <small className="muted">
+                            Ignorée sauf si le rôle est « Pilote ou influence un dispositif ».
+                          </small>
                         </label>
                         <label className="field">
                           <span>Interfaces et dépendances</span>
@@ -491,6 +509,9 @@ export default async function AssessmentPage({
                             defaultValue={ans?.interfaces ?? ""}
                             placeholder="PACS, pompe, capteur, dossier patient…"
                           />
+                          <small className="muted">
+                            Laissez vide si le module n'échange avec aucun système.
+                          </small>
                         </label>
                       </div>
 
@@ -591,6 +612,22 @@ export default async function AssessmentPage({
                 </article>
               );
             })}
+
+            {!finalized ? (
+              <form action={proposeModulesAction} className="panel inline-form inline-form-bordered">
+                <input type="hidden" name="assessmentId" value={assessment.id} />
+                <div>
+                  <p className="eyebrow">Découpage et qualification</p>
+                  <p className="muted">
+                    GUIDM découpe le produit en modules, propose les réponses du règlement, puis
+                    qualifie et classe chaque module avec le moteur.
+                  </p>
+                </div>
+                <button className="btn btn-primary" type="submit">
+                  Proposer et qualifier les modules
+                </button>
+              </form>
+            ) : null}
 
             {!finalized ? (
               <form action={addAssessmentModuleAction} className="panel inline-form inline-form-bordered">

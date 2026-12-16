@@ -150,6 +150,23 @@ describe("GUIDM — qualification, périmètre et classification", () => {
     expect(result.modules[0].classification.candidates.some((c) => c.rule.includes("3.3"))).toBe(true);
   });
 
+  it("n'applique pas la règle 11 à un logiciel de pilotage", () => {
+    const { result } = run([
+      module("Pilotage de la pompe", {
+        role: "driving",
+        purpose: "therapy",
+        dataAction: "recommendation",
+        significance: "determines",
+        harm: "serious",
+      }),
+    ]);
+    const outcome = result.modules[0];
+    expect(outcome.classification.branch).toBe("3.3");
+    expect(outcome.classification.candidates.some((c) => c.rule.includes("3.3"))).toBe(true);
+    expect(outcome.classification.candidates.some((c) => c.rule.includes("Règle 11"))).toBe(false);
+    expect(outcome.classification.notes.some((note) => note.includes("classe I"))).toBe(false);
+  });
+
   it("applique la règle 22 à une boucle fermée d'insuline et retient la classe III", () => {
     const { result } = run([
       module("Boucle fermée", {

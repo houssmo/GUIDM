@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/session";
 import { logAudit } from "@/lib/audit";
+import { similarName } from "@/lib/generation/names";
 import {
   addClaim,
   addModule,
@@ -12,6 +13,7 @@ import {
   deleteClaim,
   deleteModule,
   deleteProduct,
+  getProduct,
   updateClaim,
   updateModule,
   updateProduct,
@@ -125,6 +127,14 @@ export async function addModuleAction(formData: FormData): Promise<void> {
   const name = text(formData, "name");
   if (!productId || name.length < 2) {
     redirect(`/app/produits/${productId}?erreur=${encodeURIComponent("Le nom du module est requis.")}`);
+  }
+
+  const product = await getProduct(user.orgId, productId);
+  const duplicate = product?.modules.find((module) => similarName(module.name, name));
+  if (duplicate) {
+    redirect(
+      `/app/produits/${productId}?erreur=${encodeURIComponent(`Un module proche existe déjà : « ${duplicate.name} ». Modifiez-le plutôt que d'en créer un second.`)}#modules`,
+    );
   }
 
   await addModule(productId, name, text(formData, "description"));
